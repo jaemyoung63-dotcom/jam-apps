@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#FAF8F4">
+<title>재명님 앱</title>
+<link rel="icon" type="image/png" sizes="192x192" href="briefing/icon-192.png">
+<style>
+  :root {
+    --bg: #FAF8F4;
+    --surface: #FFFFFF;
+    --ink: #1A1917;
+    --muted: #6E6A63;
+    --rule: #E3DDD2;
+    --accent: #B83A24;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131518;
+      --surface: #1C1F24;
+      --ink: #F1EFEA;
+      --muted: #9BA1A8;
+      --rule: #2B3038;
+      --accent: #E0634B;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 28px 20px calc(40px + env(safe-area-inset-bottom));
+  }
+  header {
+    border-top: 3px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 14px 0 12px;
+    margin-bottom: 22px;
+  }
+  .kicker {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0;
+    font-family: Hahmlet, Georgia, serif;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 6px 0 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .apps {
+    display: grid;
+    gap: 14px;
+  }
+  a.app {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-decoration: none;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  a.app:active { opacity: 0.85; }
+  a.app img {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    flex: 0 0 auto;
+    display: block;
+  }
+  .app-body { min-width: 0; }
+  .app-name {
+    font-family: Hahmlet, Georgia, serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 3px;
+  }
+  .app-desc {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0;
+  }
+  .app-go {
+    margin-left: auto;
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: 18px;
+  }
+  .note {
+    margin-top: 22px;
+    border-top: 1px solid var(--rule);
+    padding-top: 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .note b { color: var(--ink); }
+  .note ol { margin: 8px 0 0; padding-left: 18px; }
+  .note li { margin-bottom: 5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">MY APPS · 오재명</div>
+    <h1>재명님 앱</h1>
+    <p class="sub">매일 쓰는 두 가지를 전용 아이콘으로 바로 열 수 있습니다.</p>
+  </header>
+
+  <div class="apps">
+    <a class="app" href="briefing/">
+      <img src="briefing/icon-192.png" alt="아침 주요 뉴스 브리핑 아이콘">
+      <div class="app-body">
+        <p class="app-name">아침 주요 뉴스 브리핑</p>
+        <p class="app-desc">보험·금융 · AI · 종합뉴스 · 날씨 · 증시, 매일 아침 7시 30분 업데이트</p>
+      </div>
+      <span class="app-go">›</span>
+    </a>
+    <a class="app" href="recruiting/">
+      <img src="recruiting/icon-192.png" alt="리크루팅 명단 아이콘">
+      <div class="app-body">
+        <p class="app-name">리크루팅 명단 · 가이드</p>
+        <p class="app-desc">지인·소개 명단 관리, 12가지 방법, 고용센터, 김해 리포트</p>
+      </div>
+      <span class="app-go">›</span>
+    </a>
+  </div>
+
+  <div class="note">
+    <b>홈 화면에 앱처럼 설치하는 방법</b>
+    <ol>
+      <li>휴대폰 브라우저(크롬·삼성 인터넷)에서 원하는 앱을 엽니다.</li>
+      <li>오른쪽 위 ⋮ 메뉴에서 <b>홈 화면에 추가</b>(또는 '앱 설치')를 누릅니다.</li>
+      <li>바탕화면에 전용 아이콘이 생기고, 주소창 없이 전체 화면으로 열립니다.</li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>
