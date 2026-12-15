@@ -406,7 +406,7 @@
   }
   .day-hero-top {
     position: relative;
-    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px;
     font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
     color: var(--accent); text-transform: uppercase;
   }
@@ -463,10 +463,11 @@
   .hist-track {
     height: 62px; margin: 3px 0 4px;
     display: flex; align-items: flex-end; overflow: hidden;
-    background: var(--rule); border-radius: 4px;
+    background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 4px;
   }
-  .hist-track i { display: block; width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; }
-  .hist-col.zero .hist-track { background: var(--paper); border: 1px dashed var(--rule); }
+  .hist-track i { display: block; width: 100%; background: var(--accent); }
+  .hist-col.zero .hist-n { opacity: .55; }
   .hist-l { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--ink-soft); white-space: nowrap; }
   .hist-col.now .hist-n, .hist-col.now .hist-l { color: var(--accent); }
 
