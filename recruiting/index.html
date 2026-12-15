@@ -85,7 +85,7 @@
   /* ── 최상위 섹션 전환 ── */
   .nav-main {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     margin-bottom: 16px;
     background: var(--sheet);
@@ -111,6 +111,9 @@
   .nav-btn.on {
     background: var(--accent);
     color: #FFFDF7;
+  }
+  @media (min-width: 560px) {
+    .nav-main { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   .panel { display: none; }
   .panel.on { display: block; }
@@ -386,6 +389,87 @@
     background: var(--ink); color: var(--sheet); border-color: var(--ink);
   }
 
+  /* ── 리크루팅 데이 탭 ── */
+  .day-hero {
+    position: relative; overflow: hidden;
+    background: var(--sheet);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 14px 15px 15px;
+    margin-bottom: 14px;
+  }
+  .day-hero::after {
+    content: ""; position: absolute; right: -30px; top: -30px;
+    width: 116px; height: 116px; border-radius: 50%;
+    border: 12px solid var(--accent-soft);
+    pointer-events: none;
+  }
+  .day-hero-top {
+    position: relative;
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  .day-when { color: var(--ink-soft); font-size: 11.5px; letter-spacing: 0; text-transform: none; }
+  .day-dday {
+    position: relative;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 44px; font-weight: 700; line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin: 8px 0 2px;
+  }
+  .day-hero.today .day-dday { color: var(--accent); }
+  .day-next { position: relative; font-size: 13.5px; font-weight: 700; }
+  .day-time {
+    position: relative; margin-top: 3px;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 12.5px; font-weight: 700; color: var(--accent);
+  }
+  .day-msg {
+    position: relative; margin-top: 10px; padding-top: 9px;
+    border-top: 1px dashed var(--rule);
+    font-size: 13px; color: var(--ink-soft);
+  }
+
+  .day-list { display: grid; gap: 7px; margin-top: 10px; }
+  .day-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    width: 100%; text-align: left;
+    border: 1px solid var(--rule); border-radius: 8px;
+    background: var(--paper); color: var(--ink);
+    padding: 10px 11px;
+    font-family: inherit; cursor: pointer;
+  }
+  .day-item.on { border-color: var(--accent); background: var(--accent-soft); }
+  .day-box {
+    flex: 0 0 24px; height: 24px; margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid var(--rule-strong); border-radius: 6px;
+    background: var(--sheet); color: transparent;
+    font-size: 14px; font-weight: 800; line-height: 1;
+  }
+  .day-item.on .day-box {
+    background: var(--accent); border-color: var(--accent);
+    color: #FFFDF7; transform: rotate(-7deg);
+  }
+  .day-body { flex: 1; min-width: 0; }
+  .day-body b { display: block; font-size: 14px; font-weight: 700; line-height: 1.4; }
+  .day-body span { display: block; margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--ink-soft); }
+  .day-item.on .day-body b { color: var(--accent); }
+
+  .hist { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-top: 10px; }
+  .hist-col { min-width: 0; text-align: center; }
+  .hist-n { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+  .hist-track {
+    height: 62px; margin: 3px 0 4px;
+    display: flex; align-items: flex-end; overflow: hidden;
+    background: var(--rule); border-radius: 4px;
+  }
+  .hist-track i { display: block; width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; }
+  .hist-col.zero .hist-track { background: var(--paper); border: 1px dashed var(--rule); }
+  .hist-l { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--ink-soft); white-space: nowrap; }
+  .hist-col.now .hist-n, .hist-col.now .hist-l { color: var(--accent); }
+
   .foot {
     margin-top: 18px; padding-top: 13px;
     border-top: 1px solid var(--rule);
@@ -412,13 +496,14 @@
       <span id="today"><b>2026.12.15</b></span>
     </div>
     <h1>리크루팅 명단</h1>
-    <p class="head-sub">명단 관리부터 12가지 방법, 고용센터, 김해 외국인 리포트까지 한곳에</p>
+    <p class="head-sub">명단 관리부터 12가지 방법, 고용센터, 김해 리포트, 매주 리크루팅 데이까지 한곳에</p>
   </header>
 
   <nav class="nav-main" id="main-nav">
     <button class="nav-btn on" data-panel="ledger" type="button">📋 명단</button>
     <button class="nav-btn" data-panel="methods" type="button">💡 12가지·고용센터</button>
     <button class="nav-btn" data-panel="report" type="button">🌏 김해 리포트</button>
+    <button class="nav-btn" data-panel="day" type="button">🗓️ 리크루팅 데이</button>
   </nav>
 
   <!-- ══════════════════════════════════════════════
@@ -731,6 +816,49 @@
     </div>
   </section>
 
+  <!-- ══════════════════════════════════════════════
+       PANEL 4: 리크루팅 데이 (매주 월요일 오전 11시)
+       ══════════════════════════════════════════════ -->
+  <section class="panel" id="panel-day">
+    <div class="day-hero" id="day-hero">
+      <div class="day-hero-top">
+        <span>Weekly Recruiting Day</span>
+        <span class="day-when">매주 월요일 오전 11시</span>
+      </div>
+      <div class="day-dday" id="day-dday">—</div>
+      <div class="day-next" id="day-next"></div>
+      <div class="day-time" id="day-time"></div>
+      <div class="day-msg" id="day-msg"></div>
+    </div>
+
+    <div class="meters">
+      <div class="meter">
+        <div class="meter-n" id="day-count">0<small> / 7</small></div>
+        <div class="meter-l">이번 주 체크</div>
+        <div class="bar"><i id="day-bar"></i></div>
+      </div>
+      <div class="meter">
+        <div class="meter-n" id="day-rest">7<small> 칸</small></div>
+        <div class="meter-l">남은 항목</div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-kicker">Checklist · 이번 주 준비</div>
+      <h2 id="day-week-title">리크루팅 데이 준비</h2>
+      <p class="muted">한 칸을 눌러 체크하세요. 다 채우지 못해도 괜찮으니 <b>소개 고리</b>와 <b>새 명단 5명</b>은 꼭 해 두세요.</p>
+      <div class="day-list" id="day-list"></div>
+      <p class="muted" id="day-reset-note" style="margin-top:10px;"></p>
+    </div>
+
+    <div class="sec">
+      <div class="sec-kicker">Record · 최근 6주</div>
+      <h2>주별 체크 기록</h2>
+      <p class="muted">막대는 그 주에 체크한 항목 수예요. 비어 있는 주는 다음 주에 채우면 됩니다.</p>
+      <div class="hist" id="day-hist"></div>
+    </div>
+  </section>
+
   <footer class="foot">
     <span class="foot-note" id="foot-note">이름을 눌러 상태를 바꿀 수 있어요.</span>
     <span class="foot-note">전화 확인· 다음 연락 대상은 피클 채팅에서 같이 정해요.</span>
@@ -767,7 +895,8 @@
     var note = document.getElementById("foot-note");
     if (name === "ledger") note.textContent = "이름을 눌러 상태를 바꿀 수 있어요.";
     else if (name === "methods") note.textContent = "1번 소개 고리와 12번 주 5명 루틴부터 시작해 보세요.";
-    else note.textContent = "번호를 누르면 바로 전화를 걸 수 있어요.";
+    else if (name === "report") note.textContent = "번호를 누르면 바로 전화를 걸 수 있어요.";
+    else note.textContent = "체크는 매주 월요일이 지나면 새 장으로 넘어가고, 지난 기록은 남아요.";
     try { sessionStorage.setItem("active_panel", name); } catch (e) {}
   }
 
@@ -980,6 +1109,162 @@
       navigator.serviceWorker.register("./sw.js").catch(function () {});
     });
   }
+})();
+
+/* ════════════════════════════════════════════════════════
+   리크루팅 데이 탭 — 매주 월요일 오전 11시
+   · D-day은 기기 로컬 시간으로 '다음 월요일 11:00'까지 계산합니다.
+   · 체크는 리크루팅 데이(월요일) 기준 주마다 따로 저장합니다.
+     key: rd_chk_<YYYY-MM-DD, 그 주 월요일>_<항목 id> = "1"
+   · 항목을 늘리거나 줄이려면 아래 ITEMS 배열만 고치면 됩니다.
+   ════════════════════════════════════════════════════════ */
+(function () {
+  var PREFIX = "rd_chk_";
+  var HIST_WEEKS = 6;
+  var DAY_KO = ["일", "월", "화", "수", "목", "금", "토"];
+
+  var ITEMS = [
+    { id: "intro",   t: "소개 고리 열기",                          d: "지인 3명에게 \"보험 일 해볼 사람 있으면 연결해 주세요\" 부탁하기" },
+    { id: "names",   t: "새 명단 5명 추가",                        d: "명단 탭에 이번 주에 만난 사람·떠오른 사람 5명 적기" },
+    { id: "center",  t: "고용센터·새일센터·중장년내일센터 1곳 연락", d: "기업 설명회 참가나 구인 등록이 가능한지 묻기 (시설 안 전단지 배포는 금지)" },
+    { id: "worknet", t: "워크넷 구인기업 등록 확인",                d: "조건을 사실대로 적었는지 보고 상시 노출 상태 점검" },
+    { id: "follow",  t: "지난주 관심 인원 1명에게 다시 연락",        d: "미팅·설명회에서 관심 보인 분께 안부 겸 다시 연락하기" },
+    { id: "gimhae",  t: "김해 외국인 창구 연락",                    d: "F-5·F-2·F-6·F-4 대상 — 가족센터·외국인근로자지원센터 등 1곳" },
+    { id: "goal",    t: "이번 주 목표 인원 확인",                   d: "이번 주 몇 명을 만날지 정하고 명단에서 대상 골라 두기" }
+  ];
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
+  function koDate(d) { return (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + DAY_KO[d.getDay()] + ")"; }
+  function midnight(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function addDays(d, n) { var x = midnight(d); x.setDate(x.getDate() + n); return x; }
+
+  /* 이번 주 리크루팅 데이 = 가장 가까운 월요일 (오늘이 월요일이면 오늘) */
+  function plan(now) {
+    var mon = midnight(now);
+    var dow = mon.getDay();
+    if (dow !== 1) mon.setDate(mon.getDate() + (8 - dow) % 7);
+    var at = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate(), 11, 0, 0, 0);
+    return {
+      monday: mon,
+      at: at,
+      weekKey: ymd(mon),
+      dday: Math.round((mon - midnight(now)) / 86400000),
+      today: ymd(mon) === ymd(now)
+    };
+  }
+
+  function isOn(wk, id) {
+    try { return localStorage.getItem(PREFIX + wk + "_" + id) === "1"; } catch (e) { return false; }
+  }
+  function countFor(wk) {
+    var n = 0;
+    for (var i = 0; i < ITEMS.length; i++) { if (isOn(wk, ITEMS[i].id)) n++; }
+    return n;
+  }
+  function toggle(wk, id) {
+    var k = PREFIX + wk + "_" + id;
+    try {
+      if (localStorage.getItem(k) === "1") localStorage.removeItem(k);
+      else localStorage.setItem(k, "1");
+    } catch (e) {}
+  }
+
+  function leftText(p, now) {
+    var ms = p.at - now;
+    if (ms <= 0) return "오전 11시 일정은 시작됐어요";
+    var mins = Math.floor(ms / 60000);
+    var dd = Math.floor(mins / 1440);
+    var hh = Math.floor((mins % 1440) / 60);
+    var mm = mins % 60;
+    var out = "";
+    if (dd > 0) out += dd + "일 ";
+    if (dd > 0 || hh > 0) out += hh + "시간 ";
+    return out + mm + "분 남았어요";
+  }
+
+  function renderHero(p, now) {
+    var hero = document.getElementById("day-hero");
+    if (p.today) hero.classList.add("today"); else hero.classList.remove("today");
+    document.getElementById("day-dday").textContent = p.today ? "D-DAY" : "D-" + p.dday;
+    document.getElementById("day-next").textContent =
+      (p.today ? "오늘 · " : "다음 리크루팅 데이 · ") + koDate(p.monday) + " 오전 11시";
+    document.getElementById("day-time").textContent = leftText(p, now);
+    document.getElementById("day-msg").textContent = (p.at - now) <= 0
+      ? "오늘 오전 11시가 리크루팅 데이였어요. 아직 못 한 항목은 오늘 안에 마무리해 보세요."
+      : (p.today
+          ? "오늘이 리크루팅 데이예요. 오전 11시까지 아래 체크리스트로 마지막 점검을 해 보세요."
+          : "다음 리크루팅 데이까지 " + p.dday + "일 남았어요. 오늘 한 칸이라도 채워 두면 그날 오전이 가벼워집니다.");
+  }
+
+  function renderMeters(p) {
+    var n = countFor(p.weekKey);
+    document.getElementById("day-count").innerHTML = n + "<small> / " + ITEMS.length + "</small>";
+    document.getElementById("day-rest").innerHTML = (ITEMS.length - n) + "<small> 칸</small>";
+    document.getElementById("day-bar").style.width = Math.round(n / ITEMS.length * 100) + "%";
+  }
+
+  function renderList(p) {
+    document.getElementById("day-list").innerHTML = ITEMS.map(function (it) {
+      var on = isOn(p.weekKey, it.id);
+      return '<button class="day-item' + (on ? " on" : "") + '" type="button" data-item="' + it.id +
+        '" aria-pressed="' + (on ? "true" : "false") + '">' +
+        '<span class="day-box">✓</span>' +
+        '<span class="day-body"><b>' + it.t + '</b><span>' + it.d + '</span></span>' +
+        '</button>';
+    }).join("");
+  }
+
+  function renderHist(p) {
+    var html = "";
+    for (var i = HIST_WEEKS - 1; i >= 0; i--) {
+      var w = addDays(p.monday, -7 * i);
+      var n = countFor(ymd(w));
+      html += '<div class="hist-col' + (i === 0 ? " now" : "") + (n === 0 ? " zero" : "") + '">' +
+        '<div class="hist-n">' + n + '</div>' +
+        '<div class="hist-track"><i style="height:' + Math.round(n / ITEMS.length * 100) + '%"></i></div>' +
+        '<div class="hist-l">' + md(w) + '</div>' +
+        '</div>';
+    }
+    document.getElementById("day-hist").innerHTML = html;
+  }
+
+  var cur = null;
+
+  function renderAll() {
+    var now = new Date();
+    var p = plan(now);
+    cur = p;
+    renderHero(p, now);
+    document.getElementById("day-week-title").textContent = koDate(p.monday) + " 리크루팅 데이 준비";
+    document.getElementById("day-reset-note").textContent =
+      "체크는 " + md(p.monday) + " 리크루팅 데이 몫으로 저장돼요. 다음 월요일이 되면 새 장으로 넘어가고, 지난 기록은 아래에 남습니다.";
+    renderList(p);
+    renderMeters(p);
+    renderHist(p);
+  }
+
+  function tick() {
+    var now = new Date();
+    var p = plan(now);
+    if (!cur || p.weekKey !== cur.weekKey) { renderAll(); return; }
+    cur = p;
+    renderHero(p, now);
+  }
+
+  document.getElementById("day-list").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-item]");
+    if (!b || !cur) return;
+    toggle(cur.weekKey, b.getAttribute("data-item"));
+    renderList(cur);
+    renderMeters(cur);
+    renderHist(cur);
+  });
+
+  renderAll();
+  setInterval(tick, 30000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); });
 })();
 </script>
 </body>
