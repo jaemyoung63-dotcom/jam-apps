@@ -474,17 +474,19 @@
     background-position: calc(100% - 16px) calc(50% - 2px), calc(100% - 11px) calc(50% - 2px);
     background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
   }
-  /* iOS WebKit(아이폰 Safari): 날짜 입력칸이 고유 최소폭 때문에 오른쪽으로 넘치고 값이 가운데 정렬되는 현상 방지 */
-  input[type="date"] {
+  /* iOS WebKit(아이폰 Safari): 날짜 · 시간 입력칸이 고유 최소폭 때문에 오른쪽으로 넘치고 값이 가운데 정렬되는 현상 방지 */
+  input[type="date"], input[type="time"] {
     -webkit-appearance: none; appearance: none;
     display: block; width: 100%; max-width: 100%; min-width: 0;
     box-sizing: border-box; text-align: left;
   }
-  input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; min-width: 0; }
-  input[type="date"]::-webkit-datetime-edit { text-align: left; }
-  input[type="date"].input {
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; min-width: 0; }
+  input[type="date"]::-webkit-datetime-edit,
+  input[type="time"]::-webkit-datetime-edit { text-align: left; }
+  input[type="date"].input, input[type="time"].input {
     color-scheme: light dark; font-family: "JetBrains Mono", ui-monospace, monospace;
-    font-size: 13.5px; min-height: 40px;
+    font-size: 13.5px; min-height: 40px; font-variant-numeric: tabular-nums;
   }
   .switch-row {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -886,6 +888,22 @@
     return md + '(' + dowOf(iso) + ')';
   }
 
+  /* 날짜 옆에 시간을 붙여 "12.18(금) 14:30"처럼 보여 줍니다. 시간이 없으면 날짜만 보입니다. */
+  function fmtWhen(iso, time) {
+    var d = fmtMDow(iso);
+    if (!d) return '';
+    var t = cleanTime(time);
+    return t ? d + ' ' + t : d;
+  }
+
+  /* 요일 없이 날짜 + 시간("12.18 14:30"). 이력 줄에 씁니다. */
+  function fmtMDTime(iso, time) {
+    var md = fmtMD(iso);
+    if (!md) return '';
+    var t = cleanTime(time);
+    return t ? md + ' ' + t : md;
+  }
+
   function ageOf(birth) {
     var t = isoToUTC(birth);
     if (t === null) return '';
@@ -941,7 +959,7 @@
       id: '', name: '', phone: '', birth: '', job: '', region: '', history: '', products: '',
       stage: 'TA', sample: false, createdAt: '', updatedAt: '',
       ta: { result: '', callDate: '', nextRetouch: '' },
-      ap: { status: '', round: '', visitDate: '', memo: '' },
+      ap: { status: '', round: '', visitDate: '', visitTime: '', memo: '' },
       ptc: { items: [] },
       pd: { deliveryDate: '', reviewDone: false, reviewMemo: '' },
       rl: { status: '요청 전', memo: '', refs: [] },
@@ -954,6 +972,16 @@
   function cleanDate(v) {
     var s = str(v).trim();
     return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+  }
+
+  /* 방문 시간은 "HH:MM"(24시간)으로만 보관합니다. 비어 있으면 시간 없이 저장합니다. */
+  function cleanTime(v) {
+    var s = str(v).trim();
+    var m = /^(\d{1,2}):(\d{2})$/.exec(s);
+    if (!m) return '';
+    var hh = parseInt(m[1], 10), mm = parseInt(m[2], 10);
+    if (!(hh >= 0 && hh <= 23) || !(mm >= 0 && mm <= 59)) return '';
+    return pad2(hh) + ':' + pad2(mm);
   }
 
   /* PT/C 상품 · 청약 건 한 건 */
@@ -1013,6 +1041,7 @@
       }
     }
     c.ap.round = c.ap.round ? str(c.ap.round) : '';
+    c.ap.visitTime = cleanTime(c.ap.visitTime);
     if (!c.rl.status) c.rl.status = '요청 전';
     /* 다른 이름으로 들어온 날짜 칸도 받아 줍니다(ta.nextDate → ta.nextRetouch, pd.deliveredDate → pd.deliveryDate). */
     if (!c.ta.nextRetouch && raw.ta && typeof raw.ta === 'object' && raw.ta.nextDate) c.ta.nextRetouch = str(raw.ta.nextDate);
@@ -1055,6 +1084,7 @@
       c.timeline.push({
         id: str(e.id) || uid('t'),
         date: str(e.date),
+        time: cleanTime(e.time),
         stage: stageIdx(st) >= 0 ? st : 'TA',
         status: str(e.status),
         memo: str(e.memo),
@@ -1208,7 +1238,7 @@
         stage: 'AP',
         ta: { result: '방문약속', callDate: addDays(t, -9), nextRetouch: '' },
         ap: {
-          status: '재방문 예정', round: '2', visitDate: addDays(t, 2),
+          status: '재방문 예정', round: '2', visitDate: addDays(t, 2), visitTime: '19:00',
           memo: '1차 방문에서 가족력·소득 확인. 배우자와 상의 후 결정한다고 함. 2차에는 배우자 동석 예정.'
         },
         timeline: [
@@ -1388,14 +1418,19 @@
     var rt = retouchDate(c);
     if (rt) cands.push({ date: rt, label: 'TA 재터치', stage: 'TA' });
     if (c.ap.visitDate && (c.ap.status === '방문 예정' || c.ap.status === '재방문 예정')) {
-      cands.push({ date: c.ap.visitDate, label: (c.ap.round ? c.ap.round + '차 ' : '') + '방문', stage: 'AP' });
+      cands.push({ date: c.ap.visitDate, time: cleanTime(c.ap.visitTime), label: (c.ap.round ? c.ap.round + '차 ' : '') + '방문', stage: 'AP' });
     }
     var prs = ptcReviewList(c);
     for (var p = 0; p < prs.length; p++) {
       cands.push({ date: prs[p].date, label: prs[p].label, stage: 'PTC' });
     }
     if (!cands.length) return null;
-    cands.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+    cands.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      var ta = a.time || '', tb = b.time || '';
+      if (ta !== tb) return ta < tb ? -1 : 1;
+      return 0;
+    });
     return cands[0];
   }
 
@@ -1406,6 +1441,10 @@
       var da = na ? na.date : '9999-99-99';
       var db = nb ? nb.date : '9999-99-99';
       if (da !== db) return da < db ? -1 : 1;
+      if (na && nb) {
+        var wa = na.time || '', wb = nb.time || '';
+        if (wa !== wb) return wa < wb ? -1 : 1;
+      }
       if (!na && !nb) return (b.updatedAt || '').localeCompare(a.updatedAt || '');
       return a.name.localeCompare(b.name, 'ko');
     });
@@ -1442,7 +1481,7 @@
       }
     } else if (key === 'AP') {
       if (c.ap.status) parts.push((c.ap.round ? c.ap.round + '차 ' : '') + c.ap.status);
-      if (c.ap.visitDate) parts.push(fmtMDow(c.ap.visitDate));
+      if (c.ap.visitDate) parts.push(fmtWhen(c.ap.visitDate, c.ap.visitTime));
     } else if (key === 'PTC') {
       var items = ptcItems(c);
       if (items.length === 1) {
@@ -1506,7 +1545,7 @@
 
   function copyPromptText() {
     var done = function (ok) {
-      if (ok) toast('복사했어요. 피클 채팅에 붙여넣어 보내세요.');
+      if (ok) toast('복사했어요. 피클 채팅에 붙여넣어 보세요.');
       else toast('문구를 복사하지 못했어요.');
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1679,7 +1718,7 @@
       }
       if (c.ap.visitDate && (c.ap.status === '방문 예정' || c.ap.status === '재방문 예정')) {
         dd = ddayInfo(c.ap.visitDate);
-        if (dd) out.push({ c: c, stage: 'AP', label: (c.ap.round ? c.ap.round + '차 ' : '') + '방문 예정', date: c.ap.visitDate, dday: dd });
+        if (dd) out.push({ c: c, stage: 'AP', label: (c.ap.round ? c.ap.round + '차 ' : '') + '방문 예정', date: c.ap.visitDate, time: cleanTime(c.ap.visitTime), dday: dd });
       }
       var prs = ptcReviewList(c);
       for (var p = 0; p < prs.length; p++) {
@@ -1689,6 +1728,8 @@
     }
     out.sort(function (a, b) {
       if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      var ta = a.time || '', tb = b.time || '';
+      if (ta !== tb) return ta < tb ? -1 : 1;
       return a.c.name.localeCompare(b.c.name, 'ko');
     });
     return out;
@@ -1766,7 +1807,7 @@
         ),
         h('div', { cls: 'due-kind' },
           h('span', { cls: 'cdot stage-' + item.stage.toLowerCase() }),
-          h('span', { text: item.label + ' · ' + fmtMDow(item.date) })
+          h('span', { text: item.label + ' · ' + fmtWhen(item.date, item.time) })
         )
       ),
       ic('chevronRight', 16)
@@ -1948,7 +1989,7 @@
       na
         ? h('div', { cls: 'cc-next' },
             h('span', { cls: 'cc-next-label', text: na.label }),
-            h('span', { cls: 'cc-next-date', text: fmtMDow(na.date) }),
+            h('span', { cls: 'cc-next-date', text: fmtWhen(na.date, na.time) }),
             dd ? h('span', { cls: 'stamp stamp--sm stamp--' + dd.tone, text: dd.text }) : null
           )
         : h('div', { cls: 'cc-next cc-next--none' }, h('span', { text: '예정된 일정 없음' }))
@@ -2136,14 +2177,18 @@
         fieldRow('콜 날짜', inputEl('ta.callDate', 'date', c.ta.callDate)),
         fieldRow('다음 재터치 예정일', inputEl('ta.nextRetouch', 'date', c.ta.nextRetouch))
       ));
-      form.appendChild(h('p', { cls: 'field-hint', text: '"방문약속"으로 저장하면 AP 단계로 넘어가고 방문 상태가 "방문 예정"(방문 차수 1차)으로 자동 설정됩니다.' }));
+      form.appendChild(h('p', { cls: 'field-hint', text: '"방문약속"으로 저장하면 AP 단계로 넘어가고 방문 상태가 "방문 예정"(방문 차수 1차)으로 자동 설정됩니다. 방문 날짜와 시간은 AP 단계에서 넣어 두세요.' }));
       form.appendChild(h('p', { cls: 'field-hint', text: '다음 재터치 날짜를 넣으면 목록 위 "오늘 챙길 것"에 자동으로 올라옵니다.' }));
     } else if (key === 'AP') {
       form.appendChild(h('div', { cls: 'field-grid' },
         fieldRow('방문 상태', selectEl('ap.status', AP_STATUSES, c.ap.status, '상태 선택')),
         fieldRow('방문 차수', inputEl('ap.round', 'number', c.ap.round, { min: '1', max: '30', inputmode: 'numeric', placeholder: '1' }))
       ));
-      form.appendChild(fieldRow('방문 예정일', inputEl('ap.visitDate', 'date', c.ap.visitDate), '상태가 "방문 예정" 또는 "재방문 예정"이면 이 날짜가 챙길 일정에 올라갑니다.'));
+      form.appendChild(h('div', { cls: 'field-grid' },
+        fieldRow('방문 예정일', inputEl('ap.visitDate', 'date', c.ap.visitDate)),
+        fieldRow('방문 예정 시간', inputEl('ap.visitTime', 'time', c.ap.visitTime, { step: '60' }))
+      ));
+      form.appendChild(h('p', { cls: 'field-hint', text: '상태가 "방문 예정" 또는 "재방문 예정"이면 이 날짜가 챙길 일정에 올라갑니다. 시간을 넣으면 카드 · 챙길 것 · 이력에 "12.18(금) 14:30"처럼 함께 보여요. 시간은 비워 두어도 됩니다.' }));
       form.appendChild(fieldRow('상담 메모', textareaEl('ap.memo', c.ap.memo, 3, '상담 내용, 가족 상황, 다음에 확인할 것')));
     } else if (key === 'PTC') {
       form.appendChild(ptcBlock(c));
@@ -2434,7 +2479,10 @@
       Object.keys(incoming).forEach(function (k) { c[sk][k] = incoming[k]; });
     }
 
-    if (sk === 'ap') c.ap.round = c.ap.round ? String(c.ap.round) : '';
+    if (sk === 'ap') {
+      c.ap.round = c.ap.round ? String(c.ap.round) : '';
+      c.ap.visitTime = cleanTime(c.ap.visitTime);
+    }
 
     var entry = autoEntry(c, key);
     if (entry) pushTimeline(c, entry);
@@ -2478,9 +2526,9 @@
       return { date: c.ta.callDate || t, stage: 'TA', status: c.ta.result || '전화터치', memo: taMemo };
     }
     if (key === 'AP') {
-      if (!c.ap.status && !c.ap.memo && !c.ap.visitDate) return null;
+      if (!c.ap.status && !c.ap.memo && !c.ap.visitDate && !c.ap.visitTime) return null;
       var apStatus = (c.ap.round ? c.ap.round + '차 ' : '') + (c.ap.status || '방문');
-      return { date: c.ap.visitDate || t, stage: 'AP', status: apStatus, memo: c.ap.memo || '' };
+      return { date: c.ap.visitDate || t, stage: 'AP', status: apStatus, memo: c.ap.memo || '', time: cleanTime(c.ap.visitTime) };
     }
     if (key === 'PTC') {
       var pitems = ptcItems(c);
@@ -2522,12 +2570,13 @@
   }
 
   function pushTimeline(c, entry) {
+    var entryTime = cleanTime(entry.time);
     var dup = c.timeline.some(function (e) {
-      return e.auto && e.date === entry.date && e.stage === entry.stage && e.status === entry.status && e.memo === entry.memo;
+      return e.auto && e.date === entry.date && cleanTime(e.time) === entryTime && e.stage === entry.stage && e.status === entry.status && e.memo === entry.memo;
     });
     if (dup) return;
     c.timeline.unshift({
-      id: uid('t'), date: entry.date, stage: entry.stage, status: entry.status,
+      id: uid('t'), date: entry.date, time: entryTime, stage: entry.stage, status: entry.status,
       memo: entry.memo, auto: true, createdAt: new Date().toISOString()
     });
   }
@@ -2568,7 +2617,7 @@
             h('span', { cls: 'stage-chip stage-' + t.stage.toLowerCase(), text: stageMeta(t.stage).label }),
             t.status ? h('span', { cls: 'tl-status', text: t.status }) : null,
             h('span', { cls: 'spacer' }),
-            h('span', { cls: 'tl-date', text: fmtMD(t.date) })
+            h('span', { cls: 'tl-date', text: fmtMDTime(t.date, t.time) })
           ),
           t.memo ? h('p', { cls: 'tl-memo', text: t.memo }) : null
         ),
@@ -2584,6 +2633,7 @@
 
   function openTimelineForm(c) {
     var dateIn = inputEl('date', 'date', todayISO());
+    var timeIn = inputEl('time', 'time', '', { step: '60' });
     var stageSel = selectEl('stage', STAGES.map(function (s) { return s.key; }), c.stage, '단계 선택');
     var stageLabels = {};
     STAGES.forEach(function (s) { stageLabels[s.key] = s.label + ' · ' + s.name; });
@@ -2610,8 +2660,9 @@
     var form = h('div', { cls: 'form' },
       h('div', { cls: 'field-grid' },
         fieldRow('날짜', dateIn),
-        fieldRow('단계', stageSel)
+        fieldRow('시간 (선택)', timeIn)
       ),
+      fieldRow('단계', stageSel),
       fieldRow('상태 · 결과', statusIn),
       chips,
       fieldRow('메모', memoIn)
@@ -2633,6 +2684,7 @@
             c.timeline.unshift({
               id: uid('t'),
               date: dateIn.value || todayISO(),
+              time: cleanTime(timeIn.value),
               stage: stageIdx(stageSel.value) >= 0 ? stageSel.value : 'TA',
               status: status,
               memo: memo,
@@ -2652,7 +2704,7 @@
   function confirmDeleteTimeline(c, t) {
     confirmSheet({
       title: '이력 삭제',
-      message: (t.date ? fmtMD(t.date) + ' ' : '') + (t.status || '이력') + ' 기록을 지울까요?',
+      message: (t.date ? fmtMDTime(t.date, t.time) + ' ' : '') + (t.status || '이력') + ' 기록을 지울까요?',
       confirmLabel: '삭제',
       danger: true,
       onConfirm: function () {

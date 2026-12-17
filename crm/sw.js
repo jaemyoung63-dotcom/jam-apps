@@ -1,6 +1,6 @@
 /* 고객 관리 노트: 화면 파일은 늘 최신을 먼저 받아오고, 인터넷이 없을 때만 저장해 둔 사본을 씁니다.
    고객 자료는 브라우저 localStorage에 저장되므로 인터넷과 무관하게 남습니다. */
-var CACHE = "crm-v1";
+var CACHE = "crm-v2";
 
 self.addEventListener("install", function () {
   self.skipWaiting();
