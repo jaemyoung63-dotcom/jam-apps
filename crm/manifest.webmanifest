@@ -1,0 +1,32 @@
+{
+  "name": "고객 관리 노트",
+  "short_name": "고객관리",
+  "description": "보험 설계사를 위한 고객 관리 노트 — 고객 기본정보, TA·AP·PT/C·PD·RL 5단계 파이프라인, 월도별 조회, JSON 백업",
+  "lang": "ko",
+  "start_url": "/jam-apps/crm/",
+  "scope": "/jam-apps/crm/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#F6F3EA",
+  "background_color": "#F6F3EA",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
