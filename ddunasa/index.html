@@ -1,0 +1,336 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>뜨나 카드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Song+Myung&family=Nanum+Myeongjo&family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;700&family=Hahmlet:wght@400;700&family=Yeon+Sung&family=Kirang+Haerang&family=Dokdo&family=East+Sea+Dokdo&family=Gugi&family=Diphylleia&family=Nanum+Pen+Script&family=Gaegu:wght@400;700&family=Gamja+Flower&family=Hi+Melody&family=Single+Day&family=Poor+Story&family=Cute+Font&family=Dongle:wght@400;700&family=Stylish&family=Jua&family=Do+Hyeon&family=Black+Han+Sans&family=Gasoek+One&family=Gowun+Dodum:wght@400;700&family=Nanum+Gothic:wght@400;700&family=Gothic+A1:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23eaf6ff'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle'%3E%F0%9F%8C%85%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f9fd;color:#111;font:17px/1.6 "Pretendard","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:520px;margin:0 auto;padding:12px 12px 90px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}h1{font-size:22px;margin:0;cursor:pointer;color:#0076C0}
+.tag{background:#00A19B;color:#fff;border-radius:14px;padding:2px 12px;font-size:15px;font-weight:700}
+canvas{width:100%;height:auto;border-radius:16px;box-shadow:0 4px 14px #0076c033;display:block}
+.btns{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.btns button,.btns .file{font-size:14px;line-height:1.25;padding:7px 4px;min-width:0}
+button,.file{flex:1;font:inherit;font-weight:700;padding:11px 8px;border-radius:12px;border:2px solid #0076C0;background:#fff;color:#0076C0;cursor:pointer;text-align:center}
+button.go,.file{background:#0076C0;color:#fff}button:active,.file:active{transform:scale(.97)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:2px solid #00A19B;padding:8px;gap:8px}
+nav button{border:0}nav button.on{background:#00A19B;color:#fff}
+input[type=search]{width:100%;font:inherit;padding:10px 14px;border:2px solid #0076C0;border-radius:12px}
+.row{display:flex;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer;border:1px solid #cfe4f3}
+.row b{flex:1}.row span{font-size:14px;font-weight:700;color:#00756f}
+details{background:#fff;border-radius:12px;padding:8px 12px;margin:8px 0;border:1px solid #cfe4f3}summary{font-weight:700;cursor:pointer}
+.prompt{background:#eaf6ff;border-radius:12px;padding:10px 12px;margin:8px 0}
+.note{font-size:15px}
+</style></head><body><main>
+<header><h1 id="home">🌅 뜨나 카드</h1><span class="tag" id="count"></span></header>
+<div id="view"></div></main>
+<nav><button data-tab="today">오늘</button><button data-tab="list">목록</button><button data-tab="make">만들기</button></nav>
+<script src="cards.js"></script><script src="toc.js"></script><script src="cards_ddunasa.js"></script><script>
+// 손글씨·붓글씨 글꼴 풀 15가지. 카드 번호마다 다른 글꼴
+const FONTS=['Nanum Pen Script','Gaegu','Gamja Flower','Hi Melody','Single Day','Poor Story','Cute Font','Dongle','Stylish','Yeon Sung','Kirang Haerang','Dokdo','East Sea Dokdo','Gugi','Diphylleia'];
+// 손글씨가 아닌 글씨체 풀 13가지 (구글 글꼴에서 한글 확인된 것). 오늘의 실천에 섞어 씀
+const TEXT_FONTS=['Noto Sans KR','Noto Serif KR','Nanum Gothic','Nanum Myeongjo','Gowun Batang','Gowun Dodum','Hahmlet','Gothic A1','IBM Plex Sans KR','Black Han Sans','Do Hyeon','Jua','Gasoek One'];
+const $=s=>document.querySelector(s),view=$('#view'),N=CARDS.length,imgs={},chars={};
+const el=(tag,parent,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent&&parent.append(n);return n};
+// 그림은 이 기기 브라우저(IndexedDB)에 저장
+const idb=new Promise((ok,no)=>{const r=indexedDB.open('ddunasa',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(mode,f)=>{const db=await idb;return new Promise((ok,no)=>{const t=db.transaction('img',mode),q=f(t.objectStore('img'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)})};
+const picture=url=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+// 발행: 그림 7장이 모인 다음 날 아침 7시부터 하루 한 장
+const start=()=>{try{return +localStorage.getItem('ddunasa-start')||0}catch(e){return 0}};
+function checkStart(){if(!start()&&Object.keys(imgs).length>=7){const d=new Date();d.setDate(d.getDate()+1);d.setHours(7,0,0,0);localStorage.setItem('ddunasa-start',d.getTime())}}
+const todayIndex=()=>{const s=start();if(!s||Date.now()<s)return-1;return Math.min(N-1,Math.floor((Date.now()-s)/864e5))};
+
+function lines(x,text,width){const out=[];let line='';for(const w of text.split(' ')){const next=line?line+' '+w:w;if(x.measureText(next).width<=width){line=next;continue}if(line)out.push(line);line='';for(const c of w){if(x.measureText(line+c).width>width){out.push(line);line=''}line+=c}}out.push(line);return out}
+
+// 그림 구도 풀 25가지 (그림 프롬프트에 들어가는 문구)
+const COMPS=['인물과 소품이 가운데에 있고 여백을 넉넉히','넓은 하늘과 풍경이 펼쳐진 구도','인물을 왼쪽에 두고 오른쪽은 비워 둔 구도','인물을 오른쪽에 두고 왼쪽은 비워 둔 구도','창문 너머 풍경이 보이는 실내 장면','책상 위 소품 중심의 정물 구도','나무와 길이 멀리 이어지는 원근 구도','손과 소품을 가까이서 보는 클로즈업 구도','위쪽은 가볍게 비우고 아래는 밝고 단순한 구도','빛이 번지는 아침 풍경','인물을 아래쪽 가운데에 작게 두기','어두운 밤 분위기에 밝은 빛 한 점','꽃과 나뭇잎이 가장자리를 둘러싼 구도','바다와 하늘이 넓게 펼쳐진 구도','창가로 빛이 들어오는 실내','수채화 번짐이 있는 부드러운 추상 배경','작은 캐릭터 한 명이 가운데에 있는 구도, 배경은 연한 단색','작은 캐릭터 한 명이 왼쪽 아래 구석에 있는 구도','작은 캐릭터가 오른쪽 위에서 손을 흔드는 모습','작은 동물 캐릭터 한 마리가 가운데에 있는 모습','작은 캐릭터가 책을 펼쳐 든 모습','작은 캐릭터 두 명이 나란히 서 있는 모습','작은 캐릭터가 꽃을 들고 있는 모습','작은 캐릭터가 계단을 오르는 모습','작은 캐릭터와 작은 빛 조각들이 함께 있는 모습'];
+// 배치 9가지: 큰 그림 + 아래 글 / 큰 그림 위에 글 판(아래·위·가운데) / 화면 전체 그림 / 좌우 나눔 / 원형 / 기울어진 액자 / 가로 꽉 찬 그림
+// 배치 25가지 (k: 종류, 나머지는 크기·위치). 카드 번호마다 (i*7)%25 순서로 골라 옆 카드와 겹치지 않게 함
+const SPECS=[
+{k:'stack',w:1000},{k:'stack',w:920},{k:'stack',w:760},{k:'stack',w:600},
+{k:'stackR',w:700},{k:'stackL',w:700},
+{k:'ov',pos:'top',w:1000},{k:'ov',pos:'mid',w:1000},{k:'ov',pos:'bottom',w:1000},
+{k:'ov',pos:'top',w:860},{k:'ov',pos:'mid',w:800},{k:'ov',pos:'bottom',w:860},
+{k:'full',pos:'top'},{k:'full',pos:'bottom'},
+{k:'split',side:'L'},{k:'split',side:'R'},
+{k:'circle',d:820},{k:'circle',d:640},
+{k:'tilt',w:920},{k:'tilt',w:760},
+{k:'bleed'},
+{k:'corner',side:'R'},{k:'corner',side:'L'},
+{k:'diag'},{k:'diag2'},{k:'fullText',pos:'bottom'},{k:'fullText',pos:'top'},
+{k:'fullText',pos:'bottom'},{k:'fullText',pos:'top'},{k:'full',pos:'top'},{k:'full',pos:'bottom'},{k:'fullText',pos:'bottom'},{k:'fullText',pos:'top'},
+{k:'charOnly',side:'L'},{k:'charOnly',side:'R'},{k:'mixed'},{k:'mixed'}];
+// 그림 비율 (전체 그림 배치에 적용). '2:3' · '3:2' · '1:1' 중 하나로 바꾸면 그림 칸과 프롬프트가 함께 바뀜
+const PIC_RATIO='2:3';
+const RATIOS={'2:3':[2,3,'2:3 세로'],'3:2':[3,2,'3:2 가로'],'1:1':[1,1,'1:1 정사각형']};
+// 화면 전체 그림 칸: 가로 1080에 비율대로 높이를 잡고 카드 가운데에 둠
+function fullPic(){const [rw,rh]=RATIOS[PIC_RATIO];const h=Math.round(1080*rh/rw);return {x:0,y:Math.round((1630-h)/2),w:1080,h,shape:'rect',rot:0,ar:[rw,rh]}}
+// 배치 시작 번호(0~24). 처음 한 번 무작위로 정해 기기에 저장하고, 바꾸면 모든 카드 배치가 함께 바뀜
+const SEED=(()=>{let v=localStorage.getItem('ddunasa-seed');if(v===null){v=Math.floor(Math.random()*25);localStorage.setItem('ddunasa-seed',v)}return +v})();
+// 특정 카드에 고정 배치 (번호는 0부터: 2번 카드=1, 3번 카드=2). 25=화면 전체 아래 글, 26=화면 전체 위 글
+const OVERRIDE={0:26,1:25,2:26};
+// 그림 스타일: 파스텔 수채화(cards.js의 STYLE)와 실사 느낌을 카드마다 무작위로 섞어 씀 (번호마다 고정)
+const STYLE_REAL='실사 사진처럼 선명하고 또렷한 사진 느낌, 자연스러운 빛과 깊은 공간감, 실제 같은 질감과 선명한 색, 그림 안에 글자와 숫자는 넣지 않기. 특정 실존 인물을 닮지 않게.';
+function styleFor(n){return rng(n*977+SEED)()<0.5?STYLE:STYLE_REAL}
+const HINT={stack:'',stackR:'',stackL:'',ov:'그림 위에 글판을 올릴 수 있게 단순하게',full:'화면 전체를 덮는 배경 그림, 가운데는 글을 올릴 수 있게 단순하게',split:'세로로 긴 그림과 빈 옆자리 구도',circle:'둥근 원 안에 담긴 그림',tilt:'살짝 기울어진 액자 속 그림',bleed:'가로 전체를 채우는 그림',fullText:'화면 전체 그림 위에 글을 바로 올리는 구도, 글이 놓일 자리는 단순하고 밝게',corner:'작은 그림 옆에 긴 글을 세우는 구도',diag:'오른쪽 아래에 글판을 올릴 수 있게 단순하게',diag2:'왼쪽 위에 글판을 올릴 수 있게 단순하게'};
+// 난수 생성기 (같은 번호면 항상 같은 구도)
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const MX=document.createElement('canvas').getContext('2d');
+// 글 배치 계산 (위치는 글 왼쪽 위 기준, 나중에 옮겨 그림)
+function planText(i,W,noPr){
+ const k=CARDS[i],hand=FONTS[(i*11)%FONTS.length],txt=TEXT_FONTS[(i*5+3)%TEXT_FONTS.length],x=MX;
+ x.font=`80px "${hand}"`;const tl=lines(x,k.t,W);
+ x.font=`54px "${hand}"`;const sl=lines(x,k.s,W);
+ x.font=`bold 30px "${txt}"`;const al=lines(x,k.a,W-80);
+ const items=[];let y=80;
+ tl.forEach(l=>{items.push(['t',l,0,y]);y+=96});
+ y+=36;sl.forEach(l=>{items.push(['s',l,0,y]);y+=72});
+ y+=70;const boxY=y,boxH=al.length*50+105;
+ if(!noPr)al.forEach((l,j)=>items.push(['a',l,0,boxY+122+j*50]));
+ return noPr?{items,hand,txt,W,boxY:y,boxH:0,h:y,label:-999}:{items,hand,txt,W,boxY,boxH,h:boxY+boxH+20,label:boxY+62}
+}
+// 오늘의 실천만 따로 (판 없이 글만): 그림 아래쪽에 놓을 때 씀
+function planPr(i,W){const k=CARDS[i],txt=TEXT_FONTS[(i*5+3)%TEXT_FONTS.length],x=MX;
+ x.font=`bold 30px "${txt}"`;const al=lines(x,k.a,W-80);
+ const items=al.map((l,j)=>['a',l,0,52+j*44]);
+ return {items,hand:FONTS[0],txt,W,boxY:0,boxH:0,h:52+al.length*44,label:0}
+}
+function drawText(x,p,ox,oy,plain){x.save();x.translate(ox,oy);
+ if(plain){x.shadowColor='rgba(255,255,255,.9)';x.shadowBlur=10}
+ if(!plain){x.fillStyle='#e6f7f6';x.beginPath();x.roundRect(-40,p.boxY,p.W+80,p.boxH,28);x.fill()}
+ for(const [t,l,dx,yy] of p.items){x.font=t==='t'?`80px "${p.hand}"`:t==='s'?`54px "${p.hand}"`:`bold 30px "${p.txt}"`;x.fillStyle='#111';x.fillText(l,dx,yy)}
+ x.font=`bold 30px "${p.txt}"`;x.fillStyle='#00756f';x.fillText('✔ 오늘의 실천',0,p.label);
+ x.restore()}
+// 실제 그림 칸의 가로·세로 비율을 숫자로 적음 (예: 가로 1 : 세로 2), 주인공은 가운데에 두도록 함
+// 그림 비율을 AI에게 직접 지시하는 문장. 가장 가까운 기본 비율(1:1, 3:4, 2:3, 9:16)도 함께 적음
+const PRESETS=[[1,1,'1:1 정사각형'],[2,3,'2:3 세로']];
+const CROP_TXT='주인공과 중요한 물건은 가로 가운데 60% 안에 모아 크게 그리고, 좌우 가장자리는 흐린 배경만 둠 (좌우가 잘려도 내용이 남도록)';
+const ratioName=P=>{
+ if(P.ar){const [rw,rh]=P.ar;const dir=rh>rw?'세로로 긴':rw>rh?'가로로 긴':'정사각형';
+  return '이미지 비율은 '+dir+' 그림으로, 가로 '+rw+' 대 세로 '+rh+'에 맞춰 주세요 (기본 비율: '+RATIOS[PIC_RATIO][2]+'). '+CROP_TXT}
+ const v=P.h/P.w;const n=PRESETS.reduce((a,b)=>Math.abs(b[1]/b[0]-v)<Math.abs(a[1]/a[0]-v)?b:a);
+ const dir=v>1.2?'세로로 긴':v<0.83?'가로로 긴':'정사각형';
+ return '이미지 비율은 '+dir+' 그림으로, 가로 1 대 세로 '+v.toFixed(2)+'에 맞춰 주세요 (기본 비율로는 '+n[2]+'에 가깝게). '+CROP_TXT};
+// 카드 한 장의 배치: 번호마다 배치 종류가 바뀌고, 그림은 크게, 글은 그림 위에 얹히기도 함
+function cardLayout(i){
+ const r=rng(i*7919+13+SEED*31),s=(i*7+SEED)%COMPS.length,cm=cmMap()[i]||'',sp=cm==='mixed'?{k:'mixed'}:SPECS[OVERRIDE[i]??((i*7+SEED)%SPECS.length)];
+ const bg=['#ffffff','#f4f9fd','#fff8f1','#f1faf7','#f5f2fc'][Math.floor(r()*5)];
+ const pal=['#cfeaf9','#d6f3ef','#fde3d4','#fdeaf2','#e6e0f7'];
+ const blobs=[];const nb=2+Math.floor(r()*2);for(let j=0;j<nb;j++)blobs.push({x:r()*1080,y:r()*1630,r:120+r()*220,c:pal[Math.floor(r()*5)]});
+ let p,pic,text,cb=null;
+ const shape=()=>r()<0.5?'round':'rect';
+ switch(sp.k){
+  case 'stack': case 'stackR': case 'stackL': case 'tilt': case 'bleed': case 'circle': {
+   p=planText(i,940);
+   if(sp.k==='circle'){pic={x:(1080-sp.d)/2,y:165,w:sp.d,h:sp.d,shape:'circle',rot:0}}
+   else{const pw=sp.k==='bleed'?1080:sp.w,ph=Math.max(420,Math.min(1000,1600-165-40-p.h));
+    const x=sp.k==='bleed'?0:sp.k==='stackR'?1040-pw:sp.k==='stackL'?40:(1080-pw)/2;
+    pic={x,y:165,w:pw,h:ph,shape:sp.k==='tilt'?'round':sp.k==='bleed'?'rect':shape(),rot:sp.k==='tilt'?(r()*8-4)*Math.PI/180:0}}
+   text={p,ox:70,oy:165+pic.h+40,panel:false};break}
+  case 'ov': {
+   const W=sp.w-140;p=planText(i,W);
+   pic={x:(1080-sp.w)/2,y:165,w:sp.w,h:sp.pos==='mid'&&sp.w===800?1100:1250,shape:'round',rot:(r()*4-2)*Math.PI/180};
+   const ox=(1080-W)/2;
+   const oy=sp.pos==='bottom'?pic.y+pic.h-p.h-70:sp.pos==='top'?pic.y+60:pic.y+(pic.h-p.h)/2;
+   text={p,ox,oy,panel:true};break}
+  case 'fullText': { // 그림 전체 위에 글을 바로 얹음 (흰 판 없이, 글 뒤만 옅게 흐리게)
+   pic=fullPic();p=planText(i,860,sp.pos==='top');const pr=sp.pos==='top'?planPr(i,860):null;
+   text={p,ox:110,oy:sp.pos==='top'?Math.max(pic.y+40,170):Math.max(pic.y+20,pic.y+pic.h-p.h-120),panel:false,top:sp.pos==='top',pr:pr?{p:pr,ox:110,oy:1630-pr.h-60}:null};break}
+  case 'full': {
+   pic=fullPic();p=planText(i,860);
+   text={p,ox:110,oy:sp.pos==='top'?Math.max(pic.y+40,170):Math.max(pic.y+20,pic.y+pic.h-p.h-120),panel:true};break}
+  case 'charOnly': { // 캐릭터만: 배경 없이 인물 그림을 한쪽에 크게, 옆에 글
+   const R=sp.side==='R';p=planText(i,420);
+   cb={x:R?520:30,y:170,w:530,h:1250,shape:'none',rot:0};pic=cb;
+   text={p,ox:R?50:580,oy:(1630-p.h)/2,panel:false};break}
+  case 'mixed': { // 그림과 캐릭터 혼합: 배경 그림 위로 캐릭터가 걸쳐 나오고, 글은 아래
+   p=planText(i,940);const ty=1630-p.h-60,ph=Math.max(560,ty-30-165);
+   pic={x:40,y:165,w:1000,h:ph,shape:'round',rot:0};
+   const ch=Math.min(520,ph*0.8);cb={x:560,y:165+ph-ch+40,w:460,h:ch,shape:'none',rot:0};
+   text={p,ox:70,oy:Math.max(ty,165+ph+30),panel:false};break}
+  case 'split': {
+   const R=sp.side==='R';p=planText(i,400);
+   pic={x:R?540:40,y:165,w:500,h:1335,shape:'round',rot:0};
+   text={p,ox:R?60:600,oy:165+(1335-p.h)/2,panel:false};break}
+  case 'corner': {
+   const R=sp.side!=='L';p=planText(i,420);
+   pic={x:R?560:40,y:165,w:480,h:480,shape:'round',rot:0};
+   text={p,ox:R?70:560,oy:165,panel:false};break}
+  case 'diag': {
+   p=planText(i,500);pic={x:40,y:165,w:1000,h:1200,shape:'round',rot:0};
+   text={p,ox:520,oy:1600-p.h-60,panel:true};break}
+  default: { // diag2
+   p=planText(i,500);pic={x:40,y:165,w:1000,h:1200,shape:'round',rot:0};
+   text={p,ox:100,oy:225,panel:true};
+  }
+ }
+ if(cm==='overlay'&&!cb)cb={x:600,y:640,w:440,h:700,shape:'none',rot:0}; // 지금 배치 위에 캐릭터를 얹음 (글과 겹치지 않는 오른쪽)
+ const ratio=ratioName(pic);
+ const panel=text.panel?{x:text.ox-60,y:text.oy-60,w:text.p.W+120,h:text.p.h+100}:null;
+ return {mode:sp.k,hint:HINT[sp.k],pic,char:cb,text:{...text,panel},bg,blobs,ratio,comp:COMPS[s]}
+}
+const F=(w,s)=>`${w} ${s}px "Malgun Gothic",sans-serif`;
+// 카드 한 장 = 그림 1080x1630
+function draw(i){const c=el('canvas'),x=c.getContext('2d'),k=CARDS[i];c.width=1080;c.height=1630;
+ const L=cardLayout(i),P=L.pic,im=imgs[i];
+ x.fillStyle=L.bg;x.fillRect(0,0,1080,1630);
+ x.save();x.globalAlpha=.55;for(const b of L.blobs){x.fillStyle=b.c;x.beginPath();x.arc(b.x,b.y,b.r,0,Math.PI*2);x.fill()}x.restore();
+ // 그림
+ if(P.shape!=='none'){x.save();x.translate(P.x+P.w/2,P.y+P.h/2);x.rotate(P.rot);x.beginPath();
+ if(P.shape==='circle')x.arc(0,0,P.w/2,0,Math.PI*2);else if(P.shape==='round')x.roundRect(-P.w/2,-P.h/2,P.w,P.h,36);else x.rect(-P.w/2,-P.h/2,P.w,P.h);
+ x.clip();
+ if(im){const r=Math.max(P.w/im.width,P.h/im.height),iw=im.width*r,ih=im.height*r;x.drawImage(im,-iw/2,-ih/2,iw,ih)}
+ else{x.fillStyle='#e3f1fb';x.fillRect(-P.w/2,-P.h/2,P.w,P.h);x.fillStyle='#0076C0';x.font=F('bold',40);x.textAlign='center';x.fillText('그림 자리',0,0);x.textAlign='left'}
+ x.restore()}
+ // 캐릭터 (배경을 뺀 인물 그림, 없으면 자리 표시)
+ if(L.char){const C=L.char,ci=chars[i];
+  if(ci){const r=Math.min(C.w/ci.width,C.h/ci.height),w=ci.width*r,h=ci.height*r;x.drawImage(ci,C.x+(C.w-w)/2,C.y+C.h-h,w,h)}
+  else{x.fillStyle='rgba(255,255,255,.6)';x.fillRect(C.x,C.y,C.w,C.h);x.fillStyle='#0076C0';x.font=F('bold',40);x.textAlign='center';x.fillText('캐릭터 자리',C.x+C.w/2,C.y+C.h/2);x.textAlign='left'}}
+ // 글 (그림 위에 얹힐 때는 흰 판을 먼저 깔아 줌)
+ const T=L.text;
+ if(false&&L.mode==='fullText'){ // 흰 바탕은 사용 안 함 (글자 그림자로 읽기 쉽게 함)
+  const a=T.oy,b=T.oy+T.p.h;
+  if(T.top){const g=x.createLinearGradient(0,0,0,b+240);g.addColorStop(0,'rgba(255,255,255,.6)');g.addColorStop(Math.max(0,b/(b+240)),'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,1080,b+240)}
+  else{const g=x.createLinearGradient(0,a-240,0,a);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,.9)');x.fillStyle=g;x.fillRect(0,a-240,1080,240);x.fillStyle='rgba(255,255,255,.9)';x.fillRect(0,a,1080,1630-a)}
+ }
+ if(T.panel){x.fillStyle='rgba(255,255,255,.88)';x.beginPath();x.roundRect(T.panel.x,T.panel.y,T.panel.w,T.panel.h,36);x.fill()}
+ if(false&&T.pr){const pa=T.pr.oy-200,pe=T.pr.oy+T.pr.p.h+60;const g=x.createLinearGradient(0,pa,0,pa+200);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,.6)');x.fillStyle=g;x.fillRect(0,pa,1080,200);x.fillStyle='rgba(255,255,255,.6)';x.fillRect(0,pa+200,1080,pe-pa-200)}
+ drawText(x,T.p,T.ox,T.oy,L.mode==='fullText');
+ if(T.pr)drawText(x,T.pr.p,T.pr.ox,T.pr.oy,true);
+ // 제목 (맨 위)과 발행일
+ x.save();if(L.mode==='full'||L.mode==='fullText'){x.fillStyle='rgba(255,255,255,.92)';x.fillRect(0,0,1080,130)}
+ x.fillStyle='#0076C0';x.font=`54px "Song Myung","Malgun Gothic",sans-serif`;x.fillText(`뜨겁게 당신을 응원합니다 · ${i+1}`,70,80);
+ const s0=start()||(()=>{const d=new Date();d.setDate(d.getDate()+1);d.setHours(7,0,0,0);return d.getTime()})();{const dt=new Date(s0);dt.setDate(dt.getDate()+i);x.font=F('normal',30);x.fillStyle='#00756f';x.textAlign='right';x.fillText(`${dt.getFullYear()}.${dt.getMonth()+1}.${dt.getDate()}`,1010,80);x.textAlign='left'}
+ x.font=F('normal',22);x.fillStyle='#9aa7b0';x.textAlign='right';x.fillText('jam',1010,1600);x.textAlign='left';x.restore();
+ return c}
+
+const fileName=i=>`뜨나응_${String(i+1).padStart(2,'0')}.png`;
+const blobOf=c=>new Promise(ok=>c.toBlob(ok,'image/png'));
+function save(c,i){return blobOf(c).then(b=>{const a=el('a');a.href=URL.createObjectURL(b);a.download=fileName(i);a.click()})}
+async function share(c,i){const f=new File([await blobOf(c)],fileName(i),{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{await save(c,i);alert('이 기기에서는 바로 공유가 안 되어 그림으로 저장했습니다. 카톡에서 사진을 골라 보내 주세요.')}}
+async function upload(i,file,kind){try{
+  const url=URL.createObjectURL(file),im=await picture(url),r=Math.min(1,1400/im.width),c=el('canvas');c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  if(kind==='c'){ // 캐릭터: 흰 배경(거의 흰 픽셀)을 투명하게 바꿔 저장
+   const g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height);
+   for(let k=0;k<d.data.length;k+=4){if(d.data[k]>=236&&d.data[k+1]>=236&&d.data[k+2]>=236)d.data[k+3]=0}
+   g.putImageData(d,0,0);const pd=c.toDataURL('image/png');await tx('readwrite',s=>s.put(pd,'c'+i));chars[i]=await picture(pd);render();return}
+  const data=c.toDataURL('image/jpeg',.86);await tx('readwrite',s=>s.put(data,i));imgs[i]=await picture(data);checkStart();render()
+ }catch(e){alert('그림을 저장하지 못했습니다. 다른 그림 파일(JPG·PNG)로 해 주세요.')}}
+function fileButton(parent,i){const l=el('label',parent,imgs[i]?'🖼 그림 바꾸기':'🖼 그림 올리기','file'),f=el('input',l);f.type='file';f.accept='image/*';f.hidden=true;f.onchange=()=>f.files[0]&&upload(i,f.files[0])}
+
+function charButton(parent,i){const l=el('label',parent,chars[i]?'🧍 캐릭터 바꾸기':'🧍 캐릭터 올리기','file'),f=el('input',l);f.type='file';f.accept='image/*';f.hidden=true;f.onchange=()=>f.files[0]&&upload(i,f.files[0],'c')}
+function card(i){const c=draw(i);view.append(c);const b=el('div',view,null,'btns');fileButton(b,i);charButton(b,i);charModeButtons(b,i);
+ const s=el('button',b,'📤 공유','go');s.onclick=()=>share(c,i);el('button',b,'⬇ 저장').onclick=()=>save(c,i);
+ promptBox(view,i)}
+// 캐릭터 주인공 종류 (인물만이 아니라 동물·사물·식물·빛·구름 등). 카드마다 기본은 번호 순서이고, 버튼으로 바꿀 수 있음
+// 주인공 종류 50가지 (사람 5, 동물 12, 사물 12, 식물 6, 빛·자연 7, 손·발 3, 상징 5). 첫 번째만 카드 장면을 씀
+const CHAR_KINDS=[
+ i=>'사람 한 명 ('+CARDS[i].p+')',
+ '책을 읽거나 글을 쓰는 사람 한 명 (상반신)',
+ '걸어가는 뒷모습의 사람 한 명 (작은 가방을 멘)',
+ '두 손을 모아 기도하듯 서 있는 사람 한 명',
+ '웃으며 손을 흔드는 사람 한 명 (상반신)',
+ '부엉이 한 마리 (밤을 지키는 표정)',
+ '토끼 한 마리 (귀를 세운 모습)',
+ '고양이 한 마리 (창가에 앉은 모습)',
+ '강아지 한 마리 (꼬리를 흔드는 모습)',
+ '거북이 한 마리 (느리지만 꾸준히 걷는 모습)',
+ '펭귄 한 마리 (작은 모자를 쓴 모습)',
+ '곰 한 마리 (품에 꽃을 안은 모습)',
+ '사슴 한 마리 (숲 속에 서 있는 모습)',
+ '여우 한 마리 (작은 등불을 든 모습)',
+ '고래 한 마리 (물을 뿜는 모습)',
+ '코끼리 한 마리 (작은 새를 등에 얹은 모습)',
+ '물고기 한 마리 (물결을 가르며 헤엄치는 모습)',
+ '노트 한 권 (펜이 꽂힌 모습)',
+ '나침반 하나 (바늘이 빛나는 모습)',
+ '찻잔 하나 (김이 나는 모습)',
+ '달력 한 장 (날짜 하나에 표시가 된 모습)',
+ '열쇠 하나 (빛을 받는 모습)',
+ '계단 몇 칸 (위로 오르는 모습)',
+ '작은 등대 (불빛을 켠 모습)',
+ '풍선 몇 개 (하늘로 떠오르는 모습)',
+ '시계 하나 (바늘이 움직이는 모습)',
+ '책 한 권 (펼쳐져 빛이 나오는 모습)',
+ '우산 하나 (비가 그친 뒤의 모습)',
+ '연필과 지우개 (나란히 놓인 모습)',
+ '새싹 한 그루 (얼굴이 있는 의인화된 모습)',
+ '꽃 한 송이 (작은 팔다리가 있는 모습)',
+ '작은 나무 (가지에 열매가 달린 모습)',
+ '선인장 하나 (웃는 얼굴의 모습)',
+ '네잎클로버 한 장 (빛을 받는 모습)',
+ '해바라기 한 송이 (해를 바라보는 모습)',
+ '반짝이는 작은 빛 덩어리 (얼굴과 작은 손이 있는 둥근 빛)',
+ '뭉게구름 모양의 캐릭터 (얼굴이 있는 구름)',
+ '무지개 한 줄 (작은 얼굴이 있는 모습)',
+ '작은 별 하나 (눈을 감고 빛나는 모습)',
+ '달 하나 (초승달 모양, 얼굴이 있는 모습)',
+ '물방울 하나 (반짝이는 모습)',
+ '작은 불꽃 하나 (따뜻하게 타오르는 모습)',
+ '손 하나 (펜을 쥔 모습)',
+ '손 하나 (다이얼을 돌리는 모습)',
+ '발 한 쌍 (걸음을 내딛는 모습)',
+ '둥근 얼굴의 작은 마스코트 (카드 내용을 응원하는 표정)',
+ '작은 로봇 캐릭터 (둥근 머리에 눈이 빛나는 모습)',
+ '작은 요정 한 명 (날개가 달린 모습)',
+ '작은 나비 한 마리 (날개를 펴는 모습)',
+ '날아오르는 새 한 마리 (종이 편지를 물고 있는 모습)'
+];
+function ckMap(){try{return JSON.parse(localStorage.getItem('ddunasa-ck')||'{}')}catch(e){return {}}}
+function charText(i){const m=ckMap(),k=CHAR_KINDS[(m[i]??i)%CHAR_KINDS.length];return '카드 주제 "'+CARDS[i].t+'". 주인공: '+(typeof k==='function'?k(i):k)+'. 이미지 비율은 '+RATIOS[PIC_RATIO][2]+' 그림으로 만들어 주세요. '+CHAR_STYLE}
+// 캐릭터 배치 모드: '' 기본, 'overlay' 지금 배치에 캐릭터 얹기, 'mixed' 그림+캐릭터 배치
+function cmMap(){try{return JSON.parse(localStorage.getItem('ddunasa-cm')||'{}')}catch(e){return {}}}
+function setCM(i,v){const m=cmMap();if(v)m[i]=v;else delete m[i];localStorage.setItem('ddunasa-cm',JSON.stringify(m));render()}
+function charModeButtons(parent,i){const cur=cmMap()[i]||'';
+ const o=el('button',parent,cur==='overlay'?'✔ 얹기 끄기':'🧍 캐릭터 얹기','go');o.onclick=()=>setCM(i,cur==='overlay'?'':'overlay');
+ const x=el('button',parent,cur==='mixed'?'✔ 혼합 끄기':'🧩 혼합 배치','go');x.onclick=()=>setCM(i,cur==='mixed'?'':'mixed')}
+// 캐릭터 프롬프트: 캐릭터만·혼합·얹기 배치에서 씀
+const CHAR_STYLE='부드러운 수채화 일러스트 느낌, 배경은 순백색 한 가지 색만, 그림자 없이 인물 전체가 한 장에 보이게, 그림 안에 글자와 숫자는 넣지 않기.';
+function charPrompt(d,i){const t=charText(i);
+ el('b',d,'캐릭터 그림 프롬프트 (흰 배경, 붙여넣기)');el('div',d,t);const b=el('button',d,'📋 복사');b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.textContent='✔ 복사했습니다'}catch(e){b.textContent='길게 눌러 직접 복사해 주세요'}};aiButtons(d,t);const k=el('button',d,'🔁 주인공 종류 바꾸기','go');k.onclick=()=>{const m=ckMap();m[i]=((m[i]??i)+1)%CHAR_KINDS.length;localStorage.setItem('ddunasa-ck',JSON.stringify(m));render()}}
+function promptBox(parent,i){const d=el('div',parent,null,'prompt'),L=cardLayout(i);if(L.mode==='charOnly'){charPrompt(d,i);return}
+ const text=['카드 주제 "'+CARDS[i].t+'"',CARDS[i].p,L.ratio,L.comp,L.hint].filter(Boolean).join('. ')+'. '+styleFor(i);el('b',d,'그림 프롬프트 (GPT·제미나이에 붙여넣기)');el('div',d,text);
+ const b=el('button',d,'📋 복사');b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='✔ 복사했습니다'}catch(e){b.textContent='길게 눌러 직접 복사해 주세요'}};aiButtons(d,text);charPrompt(d,i)}
+// 그림 만드는 사이트 (무료로 쓸 수 있는 곳). 버튼을 누르면 새 창을 열고 프롬프트를 복사함
+const AI_SITES=[['ChatGPT 열기','https://chatgpt.com/'],['Gemini 열기','https://gemini.google.com/app'],['무료 그림 (Bing) 열기','https://www.bing.com/images/create']];
+function aiButtons(parent,text){const row=el('div',parent,null,'btns');
+ for(const [label,url] of AI_SITES){el('button',row,label).onclick=()=>{window.open(url,'_blank');navigator.clipboard.writeText(text).catch(()=>{})}}
+ el('p',parent,'버튼을 누르면 프롬프트가 복사되고 새 창이 열립니다. 새 창에서 붙여넣기(길게 누르기 또는 Ctrl+V)하세요. Bing은 마이크로소프트 계정 로그인이 필요합니다.','note')}
+
+const nav=hash=>{if(location.hash===hash)render();else location.hash=hash};
+// 뜨나사 카드 화면 (그림 없이 글과 그림 프롬프트만)
+function ddView(day){const d=DDUNASA_CARDS.find(c=>c.day===day);
+ el('button',view,'← 닫기').onclick=()=>history.back();
+ if(!d){el('p',view,'아직 준비되지 않은 날입니다.','note');return}
+ el('div',view,`뜨나사 Day ${d.day}`,'note');
+ el('h2',view,d.t).style.cssText='font-size:26px;margin:8px 0;color:#111';
+ el('p',view,d.s);
+ const pr=el('div',view,null,'prompt');el('b',pr,'✔ 오늘의 실천');el('div',pr,d.a);
+ el('p',view,d.src,'note');
+ const text=d.p+'. 이미지 비율은 '+RATIOS[PIC_RATIO][2]+' 그림으로 만들어 주세요. '+CROP_TXT+' '+styleFor(1000+d.day),pb=el('div',view,null,'prompt');el('b',pb,'그림 프롬프트 (GPT·제미나이에 붙여넣기)');el('div',pb,text);
+ const b=el('button',pb,'📋 복사');b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='✔ 복사했습니다'}catch(e){b.textContent='길게 눌러 직접 복사해 주세요'}};aiButtons(pb,text);
+ const btns=el('div',view,null,'btns');
+ if(DDUNASA_CARDS.some(c=>c.day===day-1))el('button',btns,'← 이전 날').onclick=()=>nav('#dd/'+(day-1));
+ if(DDUNASA_CARDS.some(c=>c.day===day+1))el('button',btns,'다음 날 →').onclick=()=>nav('#dd/'+(day+1));
+ scrollTo(0,0)}
+function render(){const [tab,arg]=location.hash.slice(1).split('/');view.replaceChildren();
+ const ready=Object.keys(imgs).length;$('#count').textContent=`그림 ${ready}/${N}`;
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(tab==='card'||tab==='dd'?'list':tab||'today')));
+ if(tab==='dd'){ddView(+arg);return}
+ if(tab==='card'){const i=+arg;el('button',view,'← 닫기').onclick=()=>history.back();card(i);el('button',view,'← 닫기').onclick=()=>history.back();scrollTo(0,0);return}
+ if(tab==='list'){const q=el('input',view);q.type='search';q.placeholder='제목·내용 찾기';const out=el('div',view);
+  const fill=()=>{const w=q.value.trim();out.replaceChildren();
+   const d=el('details',out);d.open=true;el('summary',d,`뜨나응 카드 ${N}장`);
+   CARDS.forEach((k,i)=>{if(w&&!(k.t+k.s+k.a).includes(w))return;const r=el('div',d,null,'row');el('b',r,`${i+1}. ${k.t}`);el('span',r,imgs[i]?'완성':'그림 필요');r.onclick=()=>nav('#card/'+i)});
+   let group,cur='';TOC.forEach(t=>{if(w&&!(t.제목+t.분류).includes(w))return;if(t.분류!==cur){cur=t.분류;group=el('details',out);group.open=!!w;el('summary',group,`뜨나사 ${t.장}장 · ${cur}`)}const r=el('div',group,null,'row'),dd=DDUNASA_CARDS.find(c=>c.day===t.day);el('b',r,`Day ${t.day}. ${t.제목}`);el('span',r,dd?'카드 있음':'준비 중');if(dd)r.onclick=()=>nav('#dd/'+t.day);else r.style.cursor='default'})};
+  q.oninput=fill;fill();return}
+ if(tab==='make'){el('p',view,'① 복사 → ② GPT·제미나이에서 그림 만들기 → ③ 그림 올리기. 올리면 카드가 바로 완성됩니다.','note');
+  CARDS.forEach((k,i)=>{const d=el('details',view);d.open=i===CARDS.findIndex((_,j)=>!imgs[j]);el('summary',d,`${imgs[i]?'✅':'⬜'} ${i+1}. ${k.t}`);promptBox(d,i);const b=el('div',d,null,'btns');fileButton(b,i);charButton(b,i);el('button',b,'카드 보기').onclick=()=>nav('#card/'+i)});return}
+ const t=todayIndex();
+ el('p',view,t>=0?`오늘의 카드 (${t+1}/${N})`:start()?'내일 아침 7시부터 하루 한 장 발행합니다. 아래는 첫 카드입니다.':`그림이 7장 모이면 다음 날 아침 7시부터 하루 한 장 발행합니다. (지금 ${ready}장)`,'note');
+ card(t>=0?t:0)}
+$('#home').onclick=()=>nav('#today');
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>nav('#'+b.dataset.tab));
+addEventListener('hashchange',render);
+(async()=>{const SAMPLE=CARDS.map(k=>k.t+k.s+k.a).join('')+'뜨겁게당신을응원합니다가나다라마바사아자차카타파하';await Promise.all([...FONTS,...TEXT_FONTS,'Song Myung'].map(f=>document.fonts.load(`54px "${f}"`,SAMPLE).catch(()=>{})));try{for(let i=0;i<N;i++){const d=await tx('readonly',s=>s.get(i));if(d)imgs[i]=await picture(d);const e=await tx('readonly',s=>s.get('c'+i));if(e)chars[i]=await picture(e)}}catch(e){}checkStart();render()})();
+</script></body></html>
