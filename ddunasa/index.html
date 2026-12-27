@@ -206,8 +206,11 @@ function draw(i){const c=el('canvas'),x=c.getContext('2d'),k=CARDS[i];c.width=10
 const fileName=i=>`뜨나응_${String(i+1).padStart(2,'0')}.png`;
 const blobOf=c=>new Promise(ok=>c.toBlob(ok,'image/png'));
 function save(c,i){return blobOf(c).then(b=>{const a=el('a');a.href=URL.createObjectURL(b);a.download=fileName(i);a.click()})}
-async function share(c,i){const f=new File([await blobOf(c)],fileName(i),{type:'image/png'});
- if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{await save(c,i);alert('이 기기에서는 바로 공유가 안 되어 그림으로 저장했습니다. 카톡에서 사진을 골라 보내 주세요.')}}
+async function share(c,i){const b=await blobOf(c),f=new File([b],fileName(i),{type:'image/png'});
+ const ok=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}));
+ if(ok){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==='AbortError')return}}
+ // 공유 창을 못 여는 기기(PC 등): 그림 파일로 저장해 줌
+ await save(c,i);alert(ok?'공유가 안 되어 그림 파일로 저장했습니다. 카톡에서 사진을 골라 보내 주세요.':'이 기기에서는 바로 공유가 안 되어 그림 파일로 저장했습니다. 카톡에서 사진을 골라 보내 주세요.')}
 async function upload(i,file,kind){try{
   const url=URL.createObjectURL(file),im=await picture(url),r=Math.min(1,1400/im.width),c=el('canvas');c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   if(kind==='c'){ // 캐릭터: 흰 배경(거의 흰 픽셀)을 투명하게 바꿔 저장
