@@ -137,7 +137,12 @@ function drawText(x,p,ox,oy,plain,look){const L=look||TEXT_LOOKS[0];x.save();x.t
 function styleButtons(d,i){const k=pvIndex(i),t=(tvMap()[i]??0);const row=el('div',d,null,'btns');
  const a=el('button',row,'🔁 그림체 '+(k+1)+'/10','go');a.onclick=()=>{const m=pvMap();m[i]=(k+1)%STYLE_POOL.length;localStorage.setItem('ddunasa-pv',JSON.stringify(m));render()};
  const b=el('button',row,'🎨 글씨 '+(t+1)+'/'+TEXT_LOOKS.length,'go');b.onclick=()=>{const m=tvMap();m[i]=(t+1)%TEXT_LOOKS.length;localStorage.setItem('ddunasa-tv',JSON.stringify(m));render()};
- el('div',d,'현재: 그림체 '+STYLE_POOL[k].n+' · 글씨 '+TEXT_LOOKS[t].n)}
+ // 주인공 종류 버튼 (글씨 버튼 옆)과 주인공 풀 목록
+ const ci=(m=>m[i]??i)(ckMap())%CHAR_KINDS.length,ck=(k=>typeof k==='function'?k(i):k)(CHAR_KINDS[ci]);
+ const c=el('button',row,'👤 주인공 '+(ci+1)+'/'+CHAR_KINDS.length,'go');c.onclick=()=>{const m=ckMap();m[i]=(ci+1)%CHAR_KINDS.length;localStorage.setItem('ddunasa-ck',JSON.stringify(m));render()};
+ el('div',d,'현재: 그림체 '+STYLE_POOL[k].n+' · 글씨 '+TEXT_LOOKS[t].n+' · 주인공 '+ck);
+ const det=el('details',d);el('summary',det,'주인공 풀 '+CHAR_KINDS.length+'가지 보기');
+ CHAR_KINDS.forEach((kk,j)=>el('div',det,(j+1)+'. '+(typeof kk==='function'?kk(i):kk)+(j===ci?'  ← 지금 것':'')))}
 // 실제 그림 칸의 가로·세로 비율을 숫자로 적음 (예: 가로 1 : 세로 2), 주인공은 가운데에 두도록 함
 // 그림 비율을 AI에게 직접 지시하는 문장. 가장 가까운 기본 비율(1:1, 3:4, 2:3, 9:16)도 함께 적음
 const PRESETS=[[1,1,'1:1 정사각형'],[2,3,'2:3 세로']];
@@ -352,7 +357,7 @@ function charModeButtons(parent,i){const cur=cmMap()[i]||'';
 // 카드의 그림체 번호에 따라 캐릭터 그림체가 정해짐 (기본 0 = 수채화)
 function charStyleText(i){const k=pvMap()[i]??0;return STYLE_POOL[k].c+', 배경은 순백색 한 가지 색만, 그림자 없이 인물 전체가 한 장에 보이게, 그림 안에 글자와 숫자는 넣지 않기.'}
 function charPrompt(d,i){const t=charText(i);
- el('b',d,'캐릭터 그림 프롬프트 (흰 배경, 붙여넣기)');el('div',d,t);const b=el('button',d,'📋 복사');b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.textContent='✔ 복사했습니다'}catch(e){b.textContent='길게 눌러 직접 복사해 주세요'}};aiButtons(d,t);const k=el('button',d,'🔁 주인공 종류 바꾸기','go');k.onclick=()=>{const m=ckMap();m[i]=((m[i]??i)+1)%CHAR_KINDS.length;localStorage.setItem('ddunasa-ck',JSON.stringify(m));render()}}
+ el('b',d,'캐릭터 그림 프롬프트 (흰 배경, 붙여넣기)');el('div',d,t);const b=el('button',d,'📋 복사');b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.textContent='✔ 복사했습니다'}catch(e){b.textContent='길게 눌러 직접 복사해 주세요'}};aiButtons(d,t)}
 function promptBox(parent,i){const d=el('div',parent,null,'prompt'),L=cardLayout(i);styleButtons(d,i);if(L.mode==='charOnly'){charPrompt(d,i);return}
  const text=['카드 주제 "'+CARDS[i].t+'"',CARDS[i].p,L.ratio,L.comp,L.hint].filter(Boolean).join('. ')+'. '+styleFor(i);el('b',d,'그림 프롬프트 (제미나이·빙·Flow에 붙여넣기)');el('div',d,text);
  const b=el('button',d,'📋 복사');b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='✔ 복사했습니다'}catch(e){b.textContent='길게 눌러 직접 복사해 주세요'}};aiButtons(d,text);charPrompt(d,i)}
