@@ -113,18 +113,16 @@ function planPr(i,W){const k=CARDS[i],txt=TEXT_FONTS[(i*5+3)%TEXT_FONTS.length],
 }
 // 글씨 풀 (10가지): 글자색·테두리·빛번짐·뒤판. 그림(밝은 하늘·진한 옷·바다색 아래)에서 잘 읽히도록 고른 것
 // c 글자색, o 테두리색, ow 테두리 두께, g 빛(그림자) 색, gb 번짐 크기, box 뒤판 색, ac '오늘의 실천' 제목 색
+// 색 9가지 × 효과 5가지 = 45가지 + 흰 글씨 남색 판 5가지 = 50가지 (먹색·흰 빛이 맨 처음 = 예전 기본)
+// 흰 판은 연하게 (.4) 또는 남색 판을 쓰고, 흰 판 위에는 진한 색 글씨만 씀
+const TL_COLORS=[['#111111','먹색'],['#0b2545','남색'],['#00594f','청록'],['#0a3d62','바다색'],['#3b2412','갈색'],['#3d2a6b','보라'],['#5a1a1a','적갈'],['#1f4d2b','숲색'],['#5c4300','황토']];
+const TL_TREAT=[['흰 빛',{g:'rgba(255,255,255,.9)',gb:10}],['흰 빛 진하게',{g:'rgba(255,255,255,.95)',gb:16}],['흰 테두리',{o:'#ffffff',ow:6}],['흰 테두리 얇게',{o:'#ffffff',ow:3,g:'rgba(255,255,255,.8)',gb:6}],['연한 흰 판',{box:'rgba(255,255,255,.4)'}]];
 const TEXT_LOOKS=[
- {n:'진한 글씨·흰 빛',c:'#111',g:'rgba(255,255,255,.9)',gb:10,ac:'#00756f'},
- {n:'진남색·흰 빛 진하게',c:'#0b2545',g:'rgba(255,255,255,.95)',gb:14,ac:'#00756f'},
- {n:'먹색·흰 테두리',c:'#111',o:'#ffffff',ow:7,ac:'#00756f'},
- {n:'바다색·흰 테두리',c:'#0a3d62',o:'#ffffff',ow:5,g:'rgba(0,0,0,.25)',gb:6,ac:'#0a3d62'},
- {n:'청록·흰 빛',c:'#00594f',g:'rgba(255,255,255,.9)',gb:12,ac:'#00594f'},
- {n:'흰 글씨·남색 판',c:'#ffffff',box:'rgba(10,40,70,.72)',ac:'#ffe9a8'},
- {n:'남색·흰 반투명 판',c:'#0b2545',box:'rgba(255,255,255,.72)',ac:'#00756f'},
- {n:'갈색·크림 테두리',c:'#3b2412',o:'#fff6e0',ow:6,ac:'#7a4a1e'},
- {n:'보라·흰 빛',c:'#3d2a6b',g:'rgba(255,255,255,.9)',gb:12,ac:'#3d2a6b'},
- {n:'검정·얇은 테두리',c:'#000',o:'#ffffff',ow:3,g:'rgba(255,255,255,.8)',gb:8,ac:'#000'}
+ ...TL_COLORS.flatMap(([c,cn])=>TL_TREAT.map(([tn,e])=>({n:cn+'·'+tn,c,ac:c,...e}))),
+ ...[.4,.5,.6,.7,.8].map(a=>({n:'흰 글씨·남색 판 '+Math.round(a*100)+'%',c:'#ffffff',ac:'#ffe9a8',box:`rgba(10,40,70,${a})`}))
 ];
+// 글씨 풀이 50가지로 바뀌면서 번호 뜻이 달라져, 예전에 고른 글씨 번호는 한 번 지우고 기본으로 돌림
+if(!localStorage.getItem('ddunasa-tv-v2')){localStorage.removeItem('ddunasa-tv');localStorage.setItem('ddunasa-tv-v2','1')}
 const tvMap=()=>{try{return JSON.parse(localStorage.getItem('ddunasa-tv')||'{}')}catch(e){return {}}};
 function drawText(x,p,ox,oy,plain,look){const L=look||TEXT_LOOKS[0];x.save();x.translate(ox,oy);
  if(L.box){x.fillStyle=L.box;x.beginPath();x.roundRect(-40,-36,p.W+80,p.h+52,28);x.fill()}
@@ -138,7 +136,7 @@ function drawText(x,p,ox,oy,plain,look){const L=look||TEXT_LOOKS[0];x.save();x.t
 // 글씨·그림체 바꾸기 버튼 (카드 프롬프트 맨 위): 누를 때마다 풀의 다음 것으로 바뀜
 function styleButtons(d,i){const k=pvIndex(i),t=(tvMap()[i]??0);const row=el('div',d,null,'btns');
  const a=el('button',row,'🔁 그림체 '+(k+1)+'/10','go');a.onclick=()=>{const m=pvMap();m[i]=(k+1)%STYLE_POOL.length;localStorage.setItem('ddunasa-pv',JSON.stringify(m));render()};
- const b=el('button',row,'🎨 글씨 '+(t+1)+'/10','go');b.onclick=()=>{const m=tvMap();m[i]=(t+1)%TEXT_LOOKS.length;localStorage.setItem('ddunasa-tv',JSON.stringify(m));render()};
+ const b=el('button',row,'🎨 글씨 '+(t+1)+'/'+TEXT_LOOKS.length,'go');b.onclick=()=>{const m=tvMap();m[i]=(t+1)%TEXT_LOOKS.length;localStorage.setItem('ddunasa-tv',JSON.stringify(m));render()};
  el('div',d,'현재: 그림체 '+STYLE_POOL[k].n+' · 글씨 '+TEXT_LOOKS[t].n)}
 // 실제 그림 칸의 가로·세로 비율을 숫자로 적음 (예: 가로 1 : 세로 2), 주인공은 가운데에 두도록 함
 // 그림 비율을 AI에게 직접 지시하는 문장. 가장 가까운 기본 비율(1:1, 3:4, 2:3, 9:16)도 함께 적음
