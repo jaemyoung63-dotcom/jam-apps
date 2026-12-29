@@ -206,11 +206,11 @@ function cardLayout(i){
  if(cm==='overlay'&&!cb)cb={x:600,y:640,w:440,h:700,shape:'none',rot:0}; // 지금 배치 위에 캐릭터를 얹음 (글과 겹치지 않는 오른쪽)
  const ratio=ratioName(pic);
  const panel=text.panel?{x:text.ox-60,y:text.oy-60,w:text.p.W+120,h:text.p.h+100}:null;
- return {mode:sp.k,hint:HINT[sp.k],pic,char:cb,text:{...text,panel},bg,blobs,ratio,comp:COMPS[s]}
+ return {mode:sp.k,hint:HINT[sp.k],pic,char:cb?cposApply(i,cb):null,text:{...text,panel},bg,blobs,ratio,comp:COMPS[s]}
 }
 const F=(w,s)=>`${w} ${s}px "Malgun Gothic",sans-serif`;
 // 카드 한 장 = 그림 1080x1630
-function draw(i){const c=el('canvas'),x=c.getContext('2d'),k=CARDS[i];c.width=1080;c.height=1630;
+function draw(i,c0){const c=c0||el('canvas'),x=c.getContext('2d'),k=CARDS[i];c.width=1080;c.height=1630;
  const L=cardLayout(i),P=L.pic,im=imgs[i];
  x.fillStyle=L.bg;x.fillRect(0,0,1080,1630);
  x.save();x.globalAlpha=.55;for(const b of L.blobs){x.fillStyle=b.c;x.beginPath();x.arc(b.x,b.y,b.r,0,Math.PI*2);x.fill()}x.restore();
@@ -262,7 +262,30 @@ async function upload(i,file,kind){try{
 function fileButton(parent,i){const l=el('label',parent,imgs[i]?'🖼 그림 바꾸기':'🖼 그림 올리기','file'),f=el('input',l);f.type='file';f.accept='image/*';f.hidden=true;f.onchange=()=>f.files[0]&&upload(i,f.files[0])}
 
 function charButton(parent,i){const l=el('label',parent,chars[i]?'🧍 캐릭터 바꾸기':'🧍 캐릭터 올리기','file'),f=el('input',l);f.type='file';f.accept='image/*';f.hidden=true;f.onchange=()=>f.files[0]&&upload(i,f.files[0],'c')}
-function card(i){const c=draw(i);view.append(c);const b=el('div',view,null,'btns');fileButton(b,i);charButton(b,i);charModeButtons(b,i);
+// 캐릭터 위치·크기 저장 (기기마다 따로). 값은 카드 캔버스(1080x1630) 기준 왼쪽 위 x,y와 가로·세로
+function cposMap(){try{return JSON.parse(localStorage.getItem('ddunasa-cpos')||'{}')}catch(e){return {}}}
+function cposApply(i,cb){const o=cposMap()[i];return o?{...cb,x:o.x,y:o.y,w:o.w,h:o.h}:cb}
+function setCpos(i,o){const m=cposMap();if(o)m[i]=o;else delete m[i];localStorage.setItem('ddunasa-cpos',JSON.stringify(m))}
+// 캐릭터 편집: 끌어서 옮기기, 모서리 크기 조절(PC는 휠로도 크기 조절), 버튼으로 크기 조절·처음 위치
+function bindChar(c,i){const C0=cardLayout(i).char;if(!C0)return;
+ const row=el('div',null,null,'btns');
+ const mk=(t,f)=>{const b=el('button',row,t,'go');b.onclick=f};
+ const cur=()=>cardLayout(i).char;
+ const size=(f)=>{const C=cur();const w=Math.max(120,Math.min(1000,C.w*f)),h=C.h*w/C.w;setCpos(i,{x:C.x+(C.w-w)/2,y:C.y+C.h-h,w,h});draw(i,c)};
+ mk('➕ 크게',()=>size(1.12));mk('➖ 작게',()=>size(1/1.12));mk('↺ 처음 위치',()=>{setCpos(i,null);draw(i,c)});
+ c.after(row);
+ c.style.touchAction='none';
+ const pt=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+ const inChar=(px,py)=>{const C=cur();return px>=C.x&&px<=C.x+C.w&&py>=C.y&&py<=C.y+C.h};
+ let drag=null;
+ c.onpointerdown=e=>{const [px,py]=pt(e);if(!inChar(px,py))return;const C=cur();drag={dx:px-C.x,dy:py-C.y,w:C.w,h:C.h};c.setPointerCapture(e.pointerId);e.preventDefault()};
+ c.onpointermove=e=>{const [px,py]=pt(e);if(!drag){c.style.cursor=inChar(px,py)?'move':'';return}
+  let x=px-drag.dx,y=py-drag.dy;x=Math.max(-drag.w*0.5,Math.min(1080-drag.w*0.5,x));y=Math.max(-drag.h*0.5,Math.min(1630-drag.h*0.3,y));
+  setCpos(i,{x,y,w:drag.w,h:drag.h});draw(i,c)};
+ c.onpointerup=c.onpointercancel=()=>{drag=null};
+ c.addEventListener('wheel',e=>{const [px,py]=pt(e);if(!inChar(px,py))return;e.preventDefault();size(e.deltaY<0?1.06:1/1.06)},{passive:false});
+}
+function card(i){const c=draw(i);view.append(c);bindChar(c,i);const b=el('div',view,null,'btns');fileButton(b,i);charButton(b,i);charModeButtons(b,i);
  const s=el('button',b,'📤 공유','go');s.onclick=()=>share(c,i);el('button',b,'⬇ 저장').onclick=()=>save(c,i);
  promptBox(view,i)}
 // 캐릭터 주인공 종류 (인물만이 아니라 동물·사물·식물·빛·구름 등). 카드마다 기본은 번호 순서이고, 버튼으로 바꿀 수 있음
