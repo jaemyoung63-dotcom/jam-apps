@@ -136,7 +136,11 @@ function drawText(x,p,ox,oy,plain,look){const L=look||TEXT_LOOKS[0];x.save();x.t
 // 글씨·그림체 바꾸기 버튼 (카드 프롬프트 맨 위): 누를 때마다 풀의 다음 것으로 바뀜
 function styleButtons(d,i){const k=pvIndex(i),t=(tvMap()[i]??0);const row=el('div',d,null,'btns');
  const a=el('button',row,'🔁 그림체 '+(k+1)+'/10','go');a.onclick=()=>{const m=pvMap();m[i]=(k+1)%STYLE_POOL.length;localStorage.setItem('ddunasa-pv',JSON.stringify(m));render()};
- const b=el('button',row,'🎨 글씨 '+(t+1)+'/'+TEXT_LOOKS.length,'go');b.onclick=()=>{const m=tvMap();m[i]=(t+1)%TEXT_LOOKS.length;localStorage.setItem('ddunasa-tv',JSON.stringify(m));render()};
+ // 글씨: ◀ ▶ 로 앞뒤 이동 (가운데는 현재 번호)
+ const N=TEXT_LOOKS.length,setT=v=>{const m=tvMap();m[i]=(v+N)%N;localStorage.setItem('ddunasa-tv',JSON.stringify(m));render()};
+ el('button',row,'◀','go').onclick=()=>setT(t-1);
+ el('span',row,'🎨 글씨 '+(t+1)+'/'+N).style.cssText='align-self:center;font-size:14px;font-weight:bold';
+ el('button',row,'▶','go').onclick=()=>setT(t+1);
  // 주인공 종류 버튼 (글씨 버튼 옆)과 주인공 풀 목록
  const ci=(m=>m[i]??i)(ckMap())%CHAR_KINDS.length,ck=(k=>typeof k==='function'?k(i):k)(CHAR_KINDS[ci]);
  const c=el('button',row,'👤 주인공 '+(ci+1)+'/'+CHAR_KINDS.length,'go');c.onclick=()=>{const m=ckMap();m[i]=(ci+1)%CHAR_KINDS.length;localStorage.setItem('ddunasa-ck',JSON.stringify(m));render()};
