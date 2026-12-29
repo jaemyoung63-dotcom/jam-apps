@@ -292,10 +292,10 @@ const CHAR_STYLE='부드러운 수채화 일러스트 느낌, 배경은 순백�
 function charPrompt(d,i){const t=charText(i);
  el('b',d,'캐릭터 그림 프롬프트 (흰 배경, 붙여넣기)');el('div',d,t);const b=el('button',d,'📋 복사');b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.textContent='✔ 복사했습니다'}catch(e){b.textContent='길게 눌러 직접 복사해 주세요'}};aiButtons(d,t);const k=el('button',d,'🔁 주인공 종류 바꾸기','go');k.onclick=()=>{const m=ckMap();m[i]=((m[i]??i)+1)%CHAR_KINDS.length;localStorage.setItem('ddunasa-ck',JSON.stringify(m));render()}}
 function promptBox(parent,i){const d=el('div',parent,null,'prompt'),L=cardLayout(i);if(L.mode==='charOnly'){charPrompt(d,i);return}
- const text=['카드 주제 "'+CARDS[i].t+'"',CARDS[i].p,L.ratio,L.comp,L.hint].filter(Boolean).join('. ')+'. '+styleFor(i);el('b',d,'그림 프롬프트 (GPT·제미나이에 붙여넣기)');el('div',d,text);
+ const text=['카드 주제 "'+CARDS[i].t+'"',CARDS[i].p,L.ratio,L.comp,L.hint].filter(Boolean).join('. ')+'. '+styleFor(i);el('b',d,'그림 프롬프트 (제미나이·빙·Flow에 붙여넣기)');el('div',d,text);
  const b=el('button',d,'📋 복사');b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='✔ 복사했습니다'}catch(e){b.textContent='길게 눌러 직접 복사해 주세요'}};aiButtons(d,text);charPrompt(d,i)}
 // 그림 만드는 사이트 (무료로 쓸 수 있는 곳). 버튼을 누르면 새 창을 열고 프롬프트를 복사함
-const AI_SITES=[['ChatGPT 열기','https://chatgpt.com/'],['Gemini 열기','https://gemini.google.com/app'],['무료 그림 (Bing) 열기','https://www.bing.com/images/create']];
+const AI_SITES=[['Gemini 열기','https://gemini.google.com/app'],['무료 그림 (Bing) 열기','https://www.bing.com/images/create'],['Google Flow 열기','https://labs.google/flow']];
 function aiButtons(parent,text){const row=el('div',parent,null,'btns');
  for(const [label,url] of AI_SITES){el('button',row,label).onclick=()=>{window.open(url,'_blank');navigator.clipboard.writeText(text).catch(()=>{})}}
  el('p',parent,'버튼을 누르면 프롬프트가 복사되고 새 창이 열립니다. 새 창에서 붙여넣기(길게 누르기 또는 Ctrl+V)하세요. Bing은 마이크로소프트 계정 로그인이 필요합니다.','note')}
@@ -310,7 +310,7 @@ function ddView(day){const d=DDUNASA_CARDS.find(c=>c.day===day);
  el('p',view,d.s);
  const pr=el('div',view,null,'prompt');el('b',pr,'✔ 오늘의 실천');el('div',pr,d.a);
  el('p',view,d.src,'note');
- const text=d.p+'. 이미지 비율은 '+RATIOS[PIC_RATIO][2]+' 그림으로 만들어 주세요. '+CROP_TXT+' '+styleFor(1000+d.day),pb=el('div',view,null,'prompt');el('b',pb,'그림 프롬프트 (GPT·제미나이에 붙여넣기)');el('div',pb,text);
+ const text=d.p+'. 이미지 비율은 '+RATIOS[PIC_RATIO][2]+' 그림으로 만들어 주세요. '+CROP_TXT+' '+styleFor(1000+d.day),pb=el('div',view,null,'prompt');el('b',pb,'그림 프롬프트 (제미나이·빙·Flow에 붙여넣기)');el('div',pb,text);
  const b=el('button',pb,'📋 복사');b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='✔ 복사했습니다'}catch(e){b.textContent='길게 눌러 직접 복사해 주세요'}};aiButtons(pb,text);
  const btns=el('div',view,null,'btns');
  if(DDUNASA_CARDS.some(c=>c.day===day-1))el('button',btns,'← 이전 날').onclick=()=>nav('#dd/'+(day-1));
@@ -327,7 +327,7 @@ function render(){const [tab,arg]=location.hash.slice(1).split('/');view.replace
    CARDS.forEach((k,i)=>{if(w&&!(k.t+k.s+k.a).includes(w))return;const r=el('div',d,null,'row');el('b',r,`${i+1}. ${k.t}`);el('span',r,imgs[i]?'완성':'그림 필요');r.onclick=()=>nav('#card/'+i)});
    let group,cur='';TOC.forEach(t=>{if(w&&!(t.제목+t.분류).includes(w))return;if(t.분류!==cur){cur=t.분류;group=el('details',out);group.open=!!w;el('summary',group,`뜨나사 ${t.장}장 · ${cur}`)}const r=el('div',group,null,'row'),dd=DDUNASA_CARDS.find(c=>c.day===t.day);el('b',r,`Day ${t.day}. ${t.제목}`);el('span',r,dd?'카드 있음':'준비 중');if(dd)r.onclick=()=>nav('#dd/'+t.day);else r.style.cursor='default'})};
   q.oninput=fill;fill();return}
- if(tab==='make'){el('p',view,'① 복사 → ② GPT·제미나이에서 그림 만들기 → ③ 그림 올리기. 올리면 카드가 바로 완성됩니다.','note');
+ if(tab==='make'){el('p',view,'① 복사 → ② 제미나이·빙·Flow에서 그림 만들기 → ③ 그림 올리기. 올리면 카드가 바로 완성됩니다.','note');
   CARDS.forEach((k,i)=>{const d=el('details',view);d.open=i===CARDS.findIndex((_,j)=>!imgs[j]);el('summary',d,`${imgs[i]?'✅':'⬜'} ${i+1}. ${k.t}`);promptBox(d,i);const b=el('div',d,null,'btns');fileButton(b,i);charButton(b,i);el('button',b,'카드 보기').onclick=()=>nav('#card/'+i)});return}
  const t=todayIndex();
  el('p',view,t>=0?`오늘의 카드 (${t+1}/${N})`:start()?'내일 아침 7시부터 하루 한 장 발행합니다. 아래는 첫 카드입니다.':`그림이 7장 모이면 다음 날 아침 7시부터 하루 한 장 발행합니다. (지금 ${ready}장)`,'note');
